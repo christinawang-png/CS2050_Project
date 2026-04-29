@@ -1,0 +1,7 @@
+[1;93m==>[0m Warning: could not load runtime environment due to UnknownPackageError: Package 'spack_repo.builtin.packages.py_ipython_pygments_lexers.package' not found in repository '/shared/spack-packages/repos/spack_repo/builtin'
+    Use 'spack create' to create a new package.
+  File "/shared/home/yuw851/project-yuw851/cuda/source/lp_blend_cuda.py", line 308
+    //if not synthetic_mode:
+    ^^
+SyntaxError: invalid syntax
+srun: error: gpu-dy-gpu-cr-2: task 0: Exited with exit code 1

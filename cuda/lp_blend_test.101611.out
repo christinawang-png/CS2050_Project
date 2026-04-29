@@ -1,0 +1,32 @@
+DEBUG which python: /shared/courseSharedFolders/161588outer/161588/spack/var/spack/environments/CS-2050-gpu/.spack-env/view/bin/python
+DEBUG python -c 'import numba' ...
+Numba OK in job: 0.65.0
+Using output directory: lp_blend_outputs
+Serial exe: ./lp_blend_serial
+CUDA   py : source/lp_blend_cuda.py
+Python   : /shared/home/yuw851/miniconda3/envs/numba-env/bin/python
+Tolerance:  1e-4
+
+=== Size 64x64 ===
+  Running serial (synthetic mode) ...
+Wrote output to lp_blend_outputs/test_64x64_serial.pgm
+Serial Laplacian pyramid blend time: 1.05696 ms
+  Running CUDA Python (synthetic mode) ...
+Wrote blended image to lp_blend_outputs/test_64x64_cuda.pgm
+CUDA Laplacian pyramid blend time: 12.112 ms
+  Comparing outputs ...
+    Max abs diff: 0.0
+    Pixels diff > 0.0001: 0
+    -> PASS
+
+=== Size 512x512 ===
+  Running serial (synthetic mode) ...
+Wrote output to lp_blend_outputs/test_512x512_serial.pgm
+Serial Laplacian pyramid blend time: 62.244 ms
+  Running CUDA Python (synthetic mode) ...
+Wrote blended image to lp_blend_outputs/test_512x512_cuda.pgm
+CUDA Laplacian pyramid blend time: 26.323 ms
+  Comparing outputs ...
+    Max abs diff: 1.0
+    Pixels diff > 0.0001: 159
+    -> FAIL

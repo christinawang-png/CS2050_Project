@@ -9,10 +9,8 @@ Modes:
   File mode:
     python lp_blend_cuda.py imgA.pgm imgB.pgm output.pgm
 
-  Synthetic mode (no output write, just timing):
+  Synthetic mode (no input files):
     python lp_blend_cuda.py synthetic WIDTH HEIGHT output.pgm
-
-Both images must be PGM (P5) grayscale in file mode.
 """
 
 import sys
@@ -77,6 +75,10 @@ def make_gaussian5x5():
 
 TPB = 16  # threads per block in each dimension
 
+# Global Gaussian kernel on host and device (initialized once)
+GAUSS5x5 = make_gaussian5x5()
+D_GAUSS5x5 = cuda.to_device(GAUSS5x5)
+
 
 @cuda.jit
 def gaussian5x5_kernel(input_img, output_img, height, width, kernel):
@@ -94,49 +96,64 @@ def gaussian5x5_kernel(input_img, output_img, height, width, kernel):
 
 
 def gaussian_blur_gpu(img_np):
-    img_np = img_np.astype(np.float32, copy=False)
+    """
+    Blur a 2D float32 image using the 5x5 Gaussian on the GPU.
+    Minimizes repeated allocations via a small cache keyed by shape.
+    """
+    img_np = np.ascontiguousarray(img_np, dtype=np.float32)
     h, w = img_np.shape
 
-    d_in = cuda.to_device(img_np)
-    d_out = cuda.device_array_like(d_in)
-    k = make_gaussian5x5()
-    d_k = cuda.to_device(k)
+    cache = getattr(gaussian_blur_gpu, "_cache", None)
+    if cache is None or cache["shape"] != (h, w):
+        d_in = cuda.device_array((h, w), dtype=np.float32)
+        d_out = cuda.device_array((h, w), dtype=np.float32)
+        gaussian_blur_gpu._cache = {
+            "shape": (h, w),
+            "d_in": d_in,
+            "d_out": d_out,
+        }
+    else:
+        d_in = cache["d_in"]
+        d_out = cache["d_out"]
+
+    # Copy input to device
+    d_in.copy_to_device(img_np)
 
     blocks_x = math.ceil(w / TPB)
     blocks_y = math.ceil(h / TPB)
     grid = (blocks_y, blocks_x)
     block = (TPB, TPB)
 
-    gaussian5x5_kernel[grid, block](d_in, d_out, h, w, d_k)
+    gaussian5x5_kernel[grid, block](d_in, d_out, h, w, D_GAUSS5x5)
     cuda.synchronize()
 
     return d_out.copy_to_host()
 
 
-# ---------------- CPU helpers: downsample, upsample, pyramids ----------------
+# ---------------- Helpers: downsample, upsample, pyramids ----------------
 
 def downsample2(img):
+    """
+    Downsample by factor 2 with nearest-neighbor (matching C++ min(2*y, h-1)).
+    Vectorized NumPy version.
+    """
     h, w = img.shape
     out_h = max(1, h // 2)
     out_w = max(1, w // 2)
-    out = np.zeros((out_h, out_w), dtype=np.float32)
-    for y in range(out_h):
-        for x in range(out_w):
-            iy = min(2 * y, h - 1)
-            ix = min(2 * x, w - 1)
-            out[y, x] = img[iy, ix]
-    return out
+    ys = np.minimum(2 * np.arange(out_h, dtype=np.int32), h - 1)
+    xs = np.minimum(2 * np.arange(out_w, dtype=np.int32), w - 1)
+    return img[np.ix_(ys, xs)].astype(np.float32, copy=True)
 
 
 def upsample2(img, target_h, target_w):
+    """
+    Upsample to (target_h, target_w) with nearest-neighbor
+    (matching C++ min(y//2, h-1) semantics). Vectorized.
+    """
     h, w = img.shape
-    out = np.zeros((target_h, target_w), dtype=np.float32)
-    for y in range(target_h):
-        for x in range(target_w):
-            iy = min(y // 2, h - 1)
-            ix = min(x // 2, w - 1)
-            out[y, x] = img[iy, ix]
-    return out
+    ys = np.minimum((np.arange(target_h, dtype=np.int32) // 2), h - 1)
+    xs = np.minimum((np.arange(target_w, dtype=np.int32) // 2), w - 1)
+    return img[np.ix_(ys, xs)].astype(np.float32, copy=True)
 
 
 def make_left_right_mask(w, h):
@@ -147,9 +164,22 @@ def make_left_right_mask(w, h):
     return M
 
 
+def compute_levels(W, H, max_levels=5):
+    tmpW, tmpH = W, H
+    levels = 1
+    while tmpW > 1 and tmpH > 1 and levels < max_levels:
+        tmpW //= 2
+        tmpH //= 2
+        levels += 1
+    return levels
+
+
 def build_gaussian_pyramid_cuda(base, levels):
+    """
+    Build Gaussian pyramid using GPU blur, but keeping levels as host arrays.
+    """
     G = []
-    current = base
+    current = base.astype(np.float32, copy=True)
     for l in range(levels):
         blurred = gaussian_blur_gpu(current)
         G.append(blurred)
@@ -159,82 +189,42 @@ def build_gaussian_pyramid_cuda(base, levels):
 
 
 def build_laplacian_pyramid(G):
+    """
+    Build Laplacian pyramid:
+      L[l] = G[l] - GaussianBlur(upsample(G[l+1])).
+    The blur is done on the GPU via gaussian_blur_gpu.
+    """
     L = []
-    gauss = make_gaussian5x5()
-    kH, kW = gauss.shape
-    kCy, kCx = kH // 2, kW // 2
-
     Llevels = len(G)
     for l in range(Llevels - 1):
         gl = G[l]
         gh = G[l + 1]
         H, W = gl.shape
         up = upsample2(gh, H, W)
-
-        # blur upsampled image on CPU
-        up_blur = np.zeros_like(gl, dtype=np.float32)
-        for y in range(H):
-            for x in range(W):
-                s = 0.0
-                for ky in range(kH):
-                    iy = y + (ky - kCy)
-                    if 0 <= iy < H:
-                        for kx in range(kW):
-                            ix = x + (kx - kCx)
-                            if 0 <= ix < W:
-                                s += up[iy, ix] * gauss[ky, kx]
-                up_blur[y, x] = s
-
+        up_blur = gaussian_blur_gpu(up)
         L.append(gl - up_blur)
-
-    # Top level
-    L.append(G[-1])
+    L.append(G[-1])  # top level
     return L
 
 
 def blend_laplacian_pyramids(LA, LB, GM):
-    L = []
-    for l in range(len(LA)):
-        L.append(GM[l] * LA[l] + (1.0 - GM[l]) * LB[l])
-    return L
+    return [GM[l] * LA[l] + (1.0 - GM[l]) * LB[l] for l in range(len(LA))]
 
 
 def reconstruct_from_laplacian(L):
-    gauss = make_gaussian5x5()
-    kH, kW = gauss.shape
-    kCy, kCx = kH // 2, kW // 2
-
+    """
+    Reconstruct image from Laplacian pyramid:
+      recon_{l} = GaussianBlur(upsample(recon_{l+1})) + L[l]
+    using GPU blur.
+    """
     recon = L[-1]
     for l in range(len(L) - 2, -1, -1):
         Ll = L[l]
         H, W = Ll.shape
         up = upsample2(recon, H, W)
-
-        up_blur = np.zeros_like(Ll, dtype=np.float32)
-        for y in range(H):
-            for x in range(W):
-                s = 0.0
-                for ky in range(kH):
-                    iy = y + (ky - kCy)
-                    if 0 <= iy < H:
-                        for kx in range(kW):
-                            ix = x + (kx - kCx)
-                            if 0 <= ix < W:
-                                s += up[iy, ix] * gauss[ky, kx]
-                up_blur[y, x] = s
-
+        up_blur = gaussian_blur_gpu(up)
         recon = up_blur + Ll
     return recon
-
-
-def compute_levels(W, H, max_levels=5):
-    tmpW, tmpH = W, H
-    levels = 1
-    while tmpW > 1 and tmpH > 1 and levels < max_levels:
-        tmpW //= 2
-        tmpH //= 2
-        levels += 1
-    return levels
 
 
 def laplacian_blend_cuda(A, B):
@@ -255,42 +245,59 @@ def laplacian_blend_cuda(A, B):
     return blended
 
 
-# ---------------- Main ----------------
+# ---------------- Synthetic images ----------------
 
 def make_synthetic_pair(W, H):
-    A = np.zeros((H, W), dtype=np.float32)
-    B = np.zeros((H, W), dtype=np.float32)
-    for y in range(H):
-        for x in range(W):
-            dx = x - W / 2.0
-            dy = y - H / 2.0
-            r  = math.sqrt(dx * dx + dy * dy)
-            A[y, x] = max(0.0, 255.0 - r)
-            B[y, x] = float((x + 2 * y) % 256)
+    """
+    Same as the C++ serial version:
+      A: radial gradient
+      B: (x + 2*y) % 256
+    Vectorized NumPy implementation.
+    """
+    y = np.arange(H, dtype=np.float32)[:, None]
+    x = np.arange(W, dtype=np.float32)[None, :]
+
+    dx = x - W / 2.0
+    dy = y - H / 2.0
+    r = np.sqrt(dx * dx + dy * dy)
+    A = np.maximum(0.0, 255.0 - r).astype(np.float32)
+
+    B = ((x + 2.0 * y) % 256.0).astype(np.float32)
     return A, B
 
 
+# ---------------- Main ----------------
+
 def main():
-    if not ((len(sys.argv) == 4) or (len(sys.argv) == 5 and sys.argv[1] == "synthetic")):
+    # Support optional --nowrite flag at the end
+    args = sys.argv[1:]
+    do_write = True
+    if args and args[-1] == "--nowrite":
+        do_write = False
+        args = args[:-1]
+
+    if not ((len(args) == 3) or (len(args) == 4 and args[0] == "synthetic")):
         print("Usage:")
-        print(f"  File mode:      {sys.argv[0]} imgA.pgm imgB.pgm output.pgm")
-        print(f"  Synthetic mode: {sys.argv[0]} synthetic WIDTH HEIGHT output.pgm")
+        print(f"  File mode:      {sys.argv[0]} imgA.pgm imgB.pgm output.pgm [--nowrite]")
+        print(f"  Synthetic mode: {sys.argv[0]} synthetic WIDTH HEIGHT output.pgm [--nowrite]")
         sys.exit(1)
 
-    synthetic_mode = (len(sys.argv) == 5 and sys.argv[1] == "synthetic")
+    synthetic_mode = (len(args) == 4 and args[0] == "synthetic")
 
     if synthetic_mode:
-        W = int(sys.argv[2])
-        H = int(sys.argv[3])
-        out_file = sys.argv[4]  # ignored
+        # args: ["synthetic", W, H, out_file]
+        W = int(args[1])
+        H = int(args[2])
+        out_file = args[3]
         if W <= 0 or H <= 0:
             print("Invalid synthetic size.")
             sys.exit(1)
         A, B = make_synthetic_pair(W, H)
     else:
-        imgA_file = sys.argv[1]
-        imgB_file = sys.argv[2]
-        out_file  = sys.argv[3]
+        # args: [imgA, imgB, out_file]
+        imgA_file = args[0]
+        imgB_file = args[1]
+        out_file  = args[2]
 
         A, wA, hA = read_pgm(imgA_file)
         B, wB, hB = read_pgm(imgB_file)
@@ -301,16 +308,20 @@ def main():
         B = B.astype(np.float32)
         W, H = wA, hA
 
+    # Warm-up: JIT compile kernel once, outside timing
+    _ = gaussian_blur_gpu(A[: min(H, 8), : min(W, 8)])
+
     t0 = time.perf_counter()
     blended = laplacian_blend_cuda(A, B)
     t1 = time.perf_counter()
 
-    if not synthetic_mode:
+    if do_write:
         write_pgm(out_file, blended)
         print(f"Wrote blended image to {out_file}")
+    else:
+        print("Skipping write_pgm (nowrite mode).")
 
     print(f"CUDA Laplacian pyramid blend time: {(t1 - t0) * 1000.0:.3f} ms")
-
 
 if __name__ == "__main__":
     main()

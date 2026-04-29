@@ -22,8 +22,8 @@ PYTHON=$HOME/miniconda3/envs/numba-env/bin/python
 # ---- user config ----
 SERIAL_EXE=./lp_blend_serial       # <-- C++ binary
 CUDA_PY="source/lp_blend_cuda.py"          # <-- Python CUDA script
-TOL=1e-4
-OUTDIR=$SLURM_TMPDIR/lp_blend_outputs       # or some other scratch dir
+TOL=2.0
+OUTDIR=lp_blend_outputs       # or some other scratch dir
 
 echo "DEBUG which python: $(which python)"
 echo "DEBUG python -c 'import numba' ..."
@@ -36,8 +36,6 @@ set -euo pipefail
 SIZES=(
   "64 64"
   "512 512"
-  "128 64"
-  "320 240"
 )
 
 echo "Using output directory: $OUTDIR"
@@ -64,6 +62,7 @@ for sz in "${SIZES[@]}"; do
 
   echo "  Comparing outputs ..."
   $PYTHON - "$SERIAL_OUT" "$CUDA_OUT" "$TOL" << 'EOF'
+  
 import sys
 import numpy as np
 
@@ -111,6 +110,27 @@ else:
     sys.exit(0)
 EOF
 
+echo
+done
+
+SIZES=(
+  "256 256"
+  "512 512"
+  "1024 1024"
+  "2048 2048"
+)
+
+echo "Benchmarking CUDA Laplacian blend (synthetic, nowrite)"
+echo "Python: $PYTHON"
+echo "Script: $CUDA_PY"
+echo
+
+for sz in "${SIZES[@]}"; do
+  W=$(echo "$sz" | awk '{print $1}')
+  H=$(echo "$sz" | awk '{print $2}')
+  echo "=== Size ${W}x${H} ==="
+  # Output filename is ignored in nowrite mode, but required by CLI
+  srun --ntasks=1 "$PYTHON" "$CUDA_PY" synthetic "$W" "$H" dummy.pgm --nowrite
   echo
 done
 

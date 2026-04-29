@@ -370,14 +370,14 @@ int main(int argc, char* argv[]) {
 
     bool syntheticMode = (argc == 5 && std::string(argv[1]) == "synthetic");
 
-    if (!syntheticMode) {
+    //if (!syntheticMode) {
         // Only write output image in file mode
         if (!writePGM(outFile, blended, W, H)){
             std::cerr << "Cannot write output\n";
             return 1;
         } 
         std::cout << "Wrote output to " << outFile << "\n";
-    }
+    //}
 
     std::cout << "Serial Laplacian pyramid blend time: " << ms << " ms\n";
 
