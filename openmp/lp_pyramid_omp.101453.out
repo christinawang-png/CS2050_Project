@@ -1,0 +1,139 @@
+Running synthetic correctness tests for Laplacian pyramid blend (OpenMP)...
+Wrote output to output/test_64x64_serial_out.pgm
+Serial Laplacian pyramid blend time: 1.28804 ms
+Wrote output to output/test_64x64_omp_1.pgm
+OpenMP Laplacian pyramid blend time: 1.49197 ms
+Wrote output to output/test_64x64_omp_2.pgm
+OpenMP Laplacian pyramid blend time: 0.969518 ms
+Wrote output to output/test_64x64_omp_4.pgm
+OpenMP Laplacian pyramid blend time: 0.68742 ms
+Wrote output to output/test_64x64_omp_8.pgm
+OpenMP Laplacian pyramid blend time: 0.592603 ms
+Wrote output to output/test_512x512_serial_out.pgm
+Serial Laplacian pyramid blend time: 77.3011 ms
+Wrote output to output/test_512x512_omp_1.pgm
+OpenMP Laplacian pyramid blend time: 80.1369 ms
+Wrote output to output/test_512x512_omp_2.pgm
+OpenMP Laplacian pyramid blend time: 44.3445 ms
+Wrote output to output/test_512x512_omp_4.pgm
+OpenMP Laplacian pyramid blend time: 27.3433 ms
+Wrote output to output/test_512x512_omp_8.pgm
+OpenMP Laplacian pyramid blend time: 17.8609 ms
+=== Testing small size (64x64) ===
+  Running serial for output/test_64x64 ...
+  Running OpenMP (threads=1) for output/test_64x64 ...
+  Comparing serial vs OpenMP output (threads=1)...
+    Max abs diff: 0
+    Pixels diff > 0.0001: 0
+    -> PASS
+  Running OpenMP (threads=2) for output/test_64x64 ...
+  Comparing serial vs OpenMP output (threads=2)...
+    Max abs diff: 0
+    Pixels diff > 0.0001: 0
+    -> PASS
+  Running OpenMP (threads=4) for output/test_64x64 ...
+  Comparing serial vs OpenMP output (threads=4)...
+    Max abs diff: 0
+    Pixels diff > 0.0001: 0
+    -> PASS
+  Running OpenMP (threads=8) for output/test_64x64 ...
+  Comparing serial vs OpenMP output (threads=8)...
+    Max abs diff: 0
+    Pixels diff > 0.0001: 0
+    -> PASS
+
+=== Testing larger size (512x512) ===
+  Running serial for output/test_512x512 ...
+  Running OpenMP (threads=1) for output/test_512x512 ...
+  Comparing serial vs OpenMP output (threads=1)...
+    Max abs diff: 0
+    Pixels diff > 0.0001: 0
+    -> PASS
+  Running OpenMP (threads=2) for output/test_512x512 ...
+  Comparing serial vs OpenMP output (threads=2)...
+    Max abs diff: 0
+    Pixels diff > 0.0001: 0
+    -> PASS
+  Running OpenMP (threads=4) for output/test_512x512 ...
+  Comparing serial vs OpenMP output (threads=4)...
+    Max abs diff: 0
+    Pixels diff > 0.0001: 0
+    -> PASS
+  Running OpenMP (threads=8) for output/test_512x512 ...
+  Comparing serial vs OpenMP output (threads=8)...
+    Max abs diff: 0
+    Pixels diff > 0.0001: 0
+    -> PASS
+
+All correctness tests PASSED.
+=== Example OpenMP run on real images (OMP_NUM_THREADS=4) ===
+
+=== Synthetic OpenMP performance runs ===
+
+---- Image size: 256x256 ----
+
+Running synthetic 256x256 with OMP_NUM_THREADS=1...
+OpenMP Laplacian pyramid blend time: 20.2312 ms
+
+Running synthetic 256x256 with OMP_NUM_THREADS=2...
+OpenMP Laplacian pyramid blend time: 12.4531 ms
+
+Running synthetic 256x256 with OMP_NUM_THREADS=4...
+OpenMP Laplacian pyramid blend time: 7.38037 ms
+
+Running synthetic 256x256 with OMP_NUM_THREADS=8...
+OpenMP Laplacian pyramid blend time: 5.11698 ms
+
+Running synthetic 256x256 with OMP_NUM_THREADS=16...
+OpenMP Laplacian pyramid blend time: 5.64039 ms
+
+---- Image size: 512x512 ----
+
+Running synthetic 512x512 with OMP_NUM_THREADS=1...
+OpenMP Laplacian pyramid blend time: 79.8139 ms
+
+Running synthetic 512x512 with OMP_NUM_THREADS=2...
+OpenMP Laplacian pyramid blend time: 44.7148 ms
+
+Running synthetic 512x512 with OMP_NUM_THREADS=4...
+OpenMP Laplacian pyramid blend time: 27.7247 ms
+
+Running synthetic 512x512 with OMP_NUM_THREADS=8...
+OpenMP Laplacian pyramid blend time: 18.6816 ms
+
+Running synthetic 512x512 with OMP_NUM_THREADS=16...
+OpenMP Laplacian pyramid blend time: 20.2712 ms
+
+---- Image size: 1024x1024 ----
+
+Running synthetic 1024x1024 with OMP_NUM_THREADS=1...
+OpenMP Laplacian pyramid blend time: 321.505 ms
+
+Running synthetic 1024x1024 with OMP_NUM_THREADS=2...
+OpenMP Laplacian pyramid blend time: 178.63 ms
+
+Running synthetic 1024x1024 with OMP_NUM_THREADS=4...
+OpenMP Laplacian pyramid blend time: 106.504 ms
+
+Running synthetic 1024x1024 with OMP_NUM_THREADS=8...
+OpenMP Laplacian pyramid blend time: 71.9995 ms
+
+Running synthetic 1024x1024 with OMP_NUM_THREADS=16...
+OpenMP Laplacian pyramid blend time: 75.6259 ms
+
+---- Image size: 2048x2048 ----
+
+Running synthetic 2048x2048 with OMP_NUM_THREADS=1...
+OpenMP Laplacian pyramid blend time: 1296.09 ms
+
+Running synthetic 2048x2048 with OMP_NUM_THREADS=2...
+OpenMP Laplacian pyramid blend time: 716.955 ms
+
+Running synthetic 2048x2048 with OMP_NUM_THREADS=4...
+OpenMP Laplacian pyramid blend time: 425.649 ms
+
+Running synthetic 2048x2048 with OMP_NUM_THREADS=8...
+OpenMP Laplacian pyramid blend time: 280.005 ms
+
+Running synthetic 2048x2048 with OMP_NUM_THREADS=16...
+OpenMP Laplacian pyramid blend time: 303.974 ms

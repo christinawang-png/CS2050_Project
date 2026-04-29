@@ -1,0 +1,17 @@
+=== Example run on real images ===
+Wrote output to blended_serial.pgm
+Serial Laplacian pyramid blend time: 27.4329 ms
+
+=== Synthetic performance runs ===
+
+Running synthetic 256x256...
+Serial Laplacian pyramid blend time: 20.2661 ms
+
+Running synthetic 512x512...
+Serial Laplacian pyramid blend time: 79.0572 ms
+
+Running synthetic 1024x1024...
+Serial Laplacian pyramid blend time: 316.373 ms
+
+Running synthetic 2048x2048...
+Serial Laplacian pyramid blend time: 1247.3 ms

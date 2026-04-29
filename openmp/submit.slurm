@@ -1,7 +1,7 @@
 #!/bin/bash
-#SBATCH --job-name=img_conv_omp
-#SBATCH --output=img_conv_omp.%j.out
-#SBATCH --error=img_conv_omp.%j.err
+#SBATCH --job-name=lp_pyramid_omp
+#SBATCH --output=lp_pyramid_omp.%j.out
+#SBATCH --error=lp_pyramid_omp.%j.err
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=16       # maximum threads you want to test
@@ -12,22 +12,42 @@
 . ~/161588/spack/share/spack/setup-env.sh
 spack env activate -p CS-2050
 
-# Compile the OpenMP code
-g++ -O2 -fopenmp source/image_convolution_omp.cpp -o img_conv_omp
+g++ -O2 source/laplacian_pyramid_blend_serial.cpp -o lp_blend_serial
+g++ -O2 -fopenmp source/laplacian_pyramid_blend_omp.cpp -o lp_blend_omp
 
-# Input image and a sample filter
-INPUT_IMAGE="img.pgm"
-FILTER="sobelmag"   # edge magnitude using Sobel operator
+# Build the tester
+g++ -O2 source/test_omp_vs_serial.cpp -o test_omp_vs_serial
 
-echo "Running OpenMP image convolution on ${INPUT_IMAGE} with filter=${FILTER}"
+echo "Running synthetic correctness tests for Laplacian pyramid blend (OpenMP)..."
 
-for t in 1 2 4 8 16
-do
+# Run correctness tests
+./test_omp_vs_serial ./lp_blend_serial ./lp_blend_omp
+
+# Input images (must be in the same directory as this script or adjust the paths)
+IMG_A="fore_pyramid.pgm"
+IMG_B="back_pyramid.pgm"
+OUT_IMG="blended_serial.pgm"
+
+echo "=== Example OpenMP run on real images (OMP_NUM_THREADS=4) ==="
+export OMP_NUM_THREADS=4
+srun ./lp_blend_omp "${IMG_A}" "${IMG_B}" "${OUT_EXAMPLE}"
+
+# 2) Synthetic performance runs: multiple sizes × multiple thread counts
+echo
+echo "=== Synthetic OpenMP performance runs ==="
+
+SIZES=(256 512 1024 2048)
+THREADS=(1 2 4 8 16)
+
+for SZ in "${SIZES[@]}"; do
     echo
-    echo "==========================================="
-    echo "Running with OMP_NUM_THREADS=${t}"
-    echo "==========================================="
-
-    export OMP_NUM_THREADS=${t}
-    srun ./img_conv_omp "${INPUT_IMAGE}" "output_${FILTER}_${t}t.pgm" "${FILTER}"
+    echo "---- Image size: ${SZ}x${SZ} ----"
+    for T in "${THREADS[@]}"; do
+        echo
+        echo "Running synthetic ${SZ}x${SZ} with OMP_NUM_THREADS=${T}..."
+        export OMP_NUM_THREADS=${T}
+        # Output filename is ignored in synthetic mode if your code skips write there;
+        # we still pass something as argv[4].
+        srun ./lp_blend_omp synthetic ${SZ} ${SZ} "outputs/synth_${SZ}_${T}t.pgm"
+    done
 done
