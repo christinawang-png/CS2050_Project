@@ -26,7 +26,7 @@ echo "Running synthetic correctness tests for Laplacian pyramid blend (OpenMP)..
 # Input images (must be in the same directory as this script or adjust the paths)
 IMG_A="fore_pyramid.pgm"
 IMG_B="back_pyramid.pgm"
-OUT_IMG="blended_serial.pgm"
+OUT_EXAMPLE="blended_serial.pgm"
 
 echo "=== Example OpenMP run on real images (OMP_NUM_THREADS=4) ==="
 export OMP_NUM_THREADS=4

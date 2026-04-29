@@ -1,0 +1,41 @@
+Running MPI vs serial correctness tests...
+Wrote output to output/test_64x64_serial_out.pgm
+Serial Laplacian pyramid blend time: 1.30918 ms
+Wrote blended image to output/test_64x64_mpi_out.pgm
+MPI Laplacian pyramid blend time: 5.31467 ms
+Wrote output to output/test_512x512_serial_out.pgm
+Serial Laplacian pyramid blend time: 77.0794 ms
+Wrote blended image to output/test_512x512_mpi_out.pgm
+MPI Laplacian pyramid blend time: 80.8384 ms
+=== Testing small size (64x64) ===
+  Running serial for 64x64 ...
+  Running MPI (np=2) for 64x64 ...
+  Comparing serial vs MPI output ...
+    Max abs diff: 0
+    Pixels diff > 1: 0
+    -> PASS
+
+=== Testing larger size (512x512) ===
+  Running serial for 512x512 ...
+  Running MPI (np=2) for 512x512 ...
+  Comparing serial vs MPI output ...
+    Max abs diff: 0
+    Pixels diff > 1: 0
+    -> PASS
+
+All MPI vs serial correctness tests PASSED.
+
+=== MPI Laplacian pyramid synthetic performance runs ===
+Using 2 MPI ranks across 2 nodes.
+
+---- Image size: 256x256 ----
+MPI Laplacian pyramid blend time: 25.7183 ms
+
+---- Image size: 512x512 ----
+MPI Laplacian pyramid blend time: 103.989 ms
+
+---- Image size: 1024x1024 ----
+MPI Laplacian pyramid blend time: 314.152 ms
+
+---- Image size: 2048x2048 ----
+MPI Laplacian pyramid blend time: 1387.52 ms
