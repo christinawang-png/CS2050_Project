@@ -48,6 +48,8 @@ for SZ in "${SIZES[@]}"; do
         export OMP_NUM_THREADS=${T}
         # Output filename is ignored in synthetic mode if your code skips write there;
         # we still pass something as argv[4].
-        srun ./lp_blend_omp synthetic ${SZ} ${SZ} "outputs/synth_${SZ}_${T}t.pgm"
+        for i in {1..5}; do
+            srun ./lp_blend_omp synthetic ${SZ} ${SZ} "outputs/synth_${SZ}_${T}t.pgm"
+        done
     done
 done

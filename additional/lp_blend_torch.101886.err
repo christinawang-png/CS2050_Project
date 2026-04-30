@@ -1,0 +1,7 @@
+[1;93m==>[0m Warning: could not load runtime environment due to UnknownPackageError: Package 'spack_repo.builtin.packages.py_ipython_pygments_lexers.package' not found in repository '/shared/spack-packages/repos/spack_repo/builtin'
+    Use 'spack create' to create a new package.
+[1;93m==>[0m Warning: could not unload runtime environment due to UnknownPackageError: Package 'spack_repo.builtin.packages.py_ipython_pygments_lexers.package' not found in repository '/shared/spack-packages/repos/spack_repo/builtin'
+    Use 'spack create' to create a new package.
+/var/spool/slurmd/job101886/slurm_script: line 120: N_RUNS: command not found
+/var/spool/slurmd/job101886/slurm_script: line 130: syntax error near unexpected token `('
+/var/spool/slurmd/job101886/slurm_script: line 130: `  for i in range(N_RUNS):'

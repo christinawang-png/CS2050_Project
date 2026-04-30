@@ -34,6 +34,8 @@ SIZES=(256 512 1024 2048)
 for SZ in "${SIZES[@]}"; do
     echo
     echo "---- Image size: ${SZ}x${SZ} ----"
+    for i in {1..5}; do
     # Synthetic mode: WIDTH HEIGHT output.pgm (output ignored; code should skip write in synthetic mode)
-    srun ./lp_blend_mpi synthetic ${SZ} ${SZ} "synthetic_${SZ}.pgm"
+        srun ./lp_blend_mpi synthetic ${SZ} ${SZ} "synthetic_${SZ}.pgm"
+    done
 done

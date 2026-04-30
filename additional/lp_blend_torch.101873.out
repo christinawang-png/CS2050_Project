@@ -1,0 +1,53 @@
+Serial exe : ./lp_blend_serial
+PyTorch    : source/lp_blend_torch.py
+Python     : /shared/home/yuw851/miniconda3/envs/torch-env/bin/python
+Output dir : /shared/home/yuw851/project-yuw851/additional/lp_blend_torch_outputs
+
+=== Size 64x64 ===
+  Running serial (synthetic)...
+Wrote output to /shared/home/yuw851/project-yuw851/additional/lp_blend_torch_outputs/test_64x64_serial.pgm
+Serial Laplacian pyramid blend time: 1.04238 ms
+  Running PyTorch (synthetic, cuda if available)...
+Wrote blended image to /shared/home/yuw851/project-yuw851/additional/lp_blend_torch_outputs/test_64x64_torch.pgm
+PyTorch Laplacian pyramid blend time (cuda): 6.628 ms
+  Comparing outputs...
+    Max abs diff: 0.0
+    Pixels diff > 0.0001: 0
+    -> PASS
+
+=== Size 512x512 ===
+  Running serial (synthetic)...
+Wrote output to /shared/home/yuw851/project-yuw851/additional/lp_blend_torch_outputs/test_512x512_serial.pgm
+Serial Laplacian pyramid blend time: 63.1583 ms
+  Running PyTorch (synthetic, cuda if available)...
+Wrote blended image to /shared/home/yuw851/project-yuw851/additional/lp_blend_torch_outputs/test_512x512_torch.pgm
+PyTorch Laplacian pyramid blend time (cuda): 12.405 ms
+  Comparing outputs...
+    Max abs diff: 1.0
+    Pixels diff > 0.0001: 30
+    -> FAIL
+
+All serial vs PyTorch tests completed successfully.
+Benchmarking lp_blend_torch.py (synthetic, --nowrite)
+Python: /shared/home/yuw851/miniconda3/envs/torch-env/bin/python
+
+=== Size 128x128 ===
+Skipping write_pgm (nowrite mode).
+PyTorch Laplacian pyramid blend time (cuda): 8.158 ms
+
+=== Size 256x256 ===
+Skipping write_pgm (nowrite mode).
+PyTorch Laplacian pyramid blend time (cuda): 10.086 ms
+
+=== Size 512x512 ===
+Skipping write_pgm (nowrite mode).
+PyTorch Laplacian pyramid blend time (cuda): 12.332 ms
+
+=== Size 1024x1024 ===
+Skipping write_pgm (nowrite mode).
+PyTorch Laplacian pyramid blend time (cuda): 17.753 ms
+
+=== Size 2048x2048 ===
+Skipping write_pgm (nowrite mode).
+PyTorch Laplacian pyramid blend time (cuda): 28.816 ms
+

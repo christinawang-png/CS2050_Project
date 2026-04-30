@@ -130,8 +130,10 @@ for sz in "${SIZES[@]}"; do
   H=$(echo "$sz" | awk '{print $2}')
   echo "=== Size ${W}x${H} ==="
   # Output filename is ignored in nowrite mode, but required by CLI
-  srun --ntasks=1 "$PYTHON" "$CUDA_PY" synthetic "$W" "$H" dummy.pgm --nowrite
-  echo
+  for i in {1..5}; do
+    srun --ntasks=1 "$PYTHON" "$CUDA_PY" synthetic "$W" "$H" dummy.pgm --nowrite
+    echo
+  done
 done
 
 echo "All serial vs CUDA tests completed successfully."

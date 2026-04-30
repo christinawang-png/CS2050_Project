@@ -1,0 +1,33 @@
+=== Example run on real images ===
+Wrote output to blended_serial.pgm
+Serial Laplacian pyramid blend time: 27.7185 ms
+
+=== Synthetic performance runs ===
+
+Running synthetic 256x256...
+Serial Laplacian pyramid blend time: 19.1049 ms
+Serial Laplacian pyramid blend time: 19.0821 ms
+Serial Laplacian pyramid blend time: 19.2348 ms
+Serial Laplacian pyramid blend time: 19.5666 ms
+Serial Laplacian pyramid blend time: 19.1041 ms
+
+Running synthetic 512x512...
+Serial Laplacian pyramid blend time: 77.7684 ms
+Serial Laplacian pyramid blend time: 76.9432 ms
+Serial Laplacian pyramid blend time: 77.0249 ms
+Serial Laplacian pyramid blend time: 76.6036 ms
+Serial Laplacian pyramid blend time: 76.6932 ms
+
+Running synthetic 1024x1024...
+Serial Laplacian pyramid blend time: 310.255 ms
+Serial Laplacian pyramid blend time: 309.682 ms
+Serial Laplacian pyramid blend time: 309.79 ms
+Serial Laplacian pyramid blend time: 309.446 ms
+Serial Laplacian pyramid blend time: 309.766 ms
+
+Running synthetic 2048x2048...
+Serial Laplacian pyramid blend time: 1244.06 ms
+Serial Laplacian pyramid blend time: 1245.07 ms
+Serial Laplacian pyramid blend time: 1253.1 ms
+Serial Laplacian pyramid blend time: 1245.07 ms
+Serial Laplacian pyramid blend time: 1244.32 ms

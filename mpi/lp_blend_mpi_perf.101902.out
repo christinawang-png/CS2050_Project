@@ -1,0 +1,57 @@
+Running MPI vs serial correctness tests...
+Wrote output to output/test_64x64_serial_out.pgm
+Serial Laplacian pyramid blend time: 1.27489 ms
+Wrote blended image to output/test_64x64_mpi_out.pgm
+MPI Laplacian pyramid blend time: 5.3198 ms
+Wrote output to output/test_512x512_serial_out.pgm
+Serial Laplacian pyramid blend time: 77.0898 ms
+Wrote blended image to output/test_512x512_mpi_out.pgm
+MPI Laplacian pyramid blend time: 78.6074 ms
+=== Testing small size (64x64) ===
+  Running serial for 64x64 ...
+  Running MPI (np=2) for 64x64 ...
+  Comparing serial vs MPI output ...
+    Max abs diff: 0
+    Pixels diff > 1: 0
+    -> PASS
+
+=== Testing larger size (512x512) ===
+  Running serial for 512x512 ...
+  Running MPI (np=2) for 512x512 ...
+  Comparing serial vs MPI output ...
+    Max abs diff: 0
+    Pixels diff > 1: 0
+    -> PASS
+
+All MPI vs serial correctness tests PASSED.
+
+=== MPI Laplacian pyramid synthetic performance runs ===
+Using 2 MPI ranks across 2 nodes.
+
+---- Image size: 256x256 ----
+MPI Laplacian pyramid blend time: 24.6792 ms
+MPI Laplacian pyramid blend time: 23.8814 ms
+MPI Laplacian pyramid blend time: 22.621 ms
+MPI Laplacian pyramid blend time: 25.0729 ms
+MPI Laplacian pyramid blend time: 22.9378 ms
+
+---- Image size: 512x512 ----
+MPI Laplacian pyramid blend time: 80.3836 ms
+MPI Laplacian pyramid blend time: 77.6409 ms
+MPI Laplacian pyramid blend time: 82.3794 ms
+MPI Laplacian pyramid blend time: 77.8877 ms
+MPI Laplacian pyramid blend time: 78.9425 ms
+
+---- Image size: 1024x1024 ----
+MPI Laplacian pyramid blend time: 311.357 ms
+MPI Laplacian pyramid blend time: 312.423 ms
+MPI Laplacian pyramid blend time: 315.54 ms
+MPI Laplacian pyramid blend time: 312.661 ms
+MPI Laplacian pyramid blend time: 313.364 ms
+
+---- Image size: 2048x2048 ----
+MPI Laplacian pyramid blend time: 1310.76 ms
+MPI Laplacian pyramid blend time: 1313.76 ms
+MPI Laplacian pyramid blend time: 1314.06 ms
+MPI Laplacian pyramid blend time: 1313.18 ms
+MPI Laplacian pyramid blend time: 1317.12 ms

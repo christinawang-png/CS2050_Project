@@ -36,5 +36,7 @@ do
     echo "Running synthetic ${SZ}x${SZ}..."
     # Output filename is ignored in synthetic mode (no PGM written),
     # but we must still pass something.
-    srun ./lp_blend_serial synthetic ${SZ} ${SZ} "synthetic_${SZ}.pgm"
+    for i in {1..5}; do
+        srun ./lp_blend_serial synthetic ${SZ} ${SZ} "synthetic_${SZ}.pgm"
+    done
 done

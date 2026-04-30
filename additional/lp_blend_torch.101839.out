@@ -1,0 +1,22 @@
+Serial exe : ./lp_blend_serial
+PyTorch    : source/lp_blend_torch.py
+Python     : /shared/home/yuw851/miniconda3/envs/torch-env/bin/python
+Output dir : /shared/home/yuw851/project-yuw851/additional/lp_blend_torch_outputs
+
+=== Size 64x64 ===
+  Running serial (synthetic)...
+Serial Laplacian pyramid blend time: 1.05008 ms
+  Running PyTorch (synthetic, cuda if available)...
+Wrote blended image to /shared/home/yuw851/project-yuw851/additional/lp_blend_torch_outputs/test_64x64_torch.pgm
+PyTorch Laplacian pyramid blend time (cuda): 7.110 ms
+  Comparing outputs...
+
+=== Size 512x512 ===
+  Running serial (synthetic)...
+Serial Laplacian pyramid blend time: 62.9964 ms
+  Running PyTorch (synthetic, cuda if available)...
+Wrote blended image to /shared/home/yuw851/project-yuw851/additional/lp_blend_torch_outputs/test_512x512_torch.pgm
+PyTorch Laplacian pyramid blend time (cuda): 12.311 ms
+  Comparing outputs...
+
+All serial vs PyTorch tests completed successfully.

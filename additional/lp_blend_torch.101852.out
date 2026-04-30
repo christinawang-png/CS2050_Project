@@ -1,0 +1,45 @@
+Serial exe : ./lp_blend_serial
+PyTorch    : source/lp_blend_torch.py
+Python     : /shared/home/yuw851/miniconda3/envs/torch-env/bin/python
+Output dir : /shared/home/yuw851/project-yuw851/additional/lp_blend_torch_outputs
+
+=== Size 64x64 ===
+  Running serial (synthetic)...
+Serial Laplacian pyramid blend time: 1.04742 ms
+  Running PyTorch (synthetic, cuda if available)...
+Wrote blended image to /shared/home/yuw851/project-yuw851/additional/lp_blend_torch_outputs/test_64x64_torch.pgm
+PyTorch Laplacian pyramid blend time (cuda): 6.655 ms
+  Comparing outputs...
+
+=== Size 512x512 ===
+  Running serial (synthetic)...
+Serial Laplacian pyramid blend time: 63.0247 ms
+  Running PyTorch (synthetic, cuda if available)...
+Wrote blended image to /shared/home/yuw851/project-yuw851/additional/lp_blend_torch_outputs/test_512x512_torch.pgm
+PyTorch Laplacian pyramid blend time (cuda): 12.567 ms
+  Comparing outputs...
+
+All serial vs PyTorch tests completed successfully.
+Benchmarking lp_blend_torch.py (synthetic, --nowrite)
+Python: /shared/home/yuw851/miniconda3/envs/torch-env/bin/python
+
+=== Size 128x128 ===
+Skipping write_pgm (nowrite mode).
+PyTorch Laplacian pyramid blend time (cuda): 8.325 ms
+
+=== Size 256x256 ===
+Skipping write_pgm (nowrite mode).
+PyTorch Laplacian pyramid blend time (cuda): 9.842 ms
+
+=== Size 512x512 ===
+Skipping write_pgm (nowrite mode).
+PyTorch Laplacian pyramid blend time (cuda): 13.141 ms
+
+=== Size 1024x1024 ===
+Skipping write_pgm (nowrite mode).
+PyTorch Laplacian pyramid blend time (cuda): 308.122 ms
+
+=== Size 2048x2048 ===
+Skipping write_pgm (nowrite mode).
+PyTorch Laplacian pyramid blend time (cuda): 29.136 ms
+
