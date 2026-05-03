@@ -1,0 +1,7 @@
+14 [22395016654592] INFO perfrun.launcher <> - Launcher main begin
+44 [22395016654592] INFO perfrun.launcher <> - MessageCatalogInit finished
+44 [22395016654592] INFO perfrun.launcher <> - Launcher instance created
+44 [22395016654592] INFO perfrun.launcher <> - argc = 7; cmdline = /shared/home/yuw851/intel/oneapi/vtune/2026.0/bin64/amplxe-runss --ui-output-format xml --ui-output-fd 6 --option-file /shared/home/yuw851/project-yuw851/serial/vtune_omp_1024.general-dy-general-cr-9/config/runsa.options.2 
+102 [22395016654592] INFO perfrun.perfcollector <> - SEP tool path: /shared/home/yuw851/intel/oneapi/vtune/2026.0/bin64/sep
+108 [22395016654592] WARN perfrun.launcher <> - IParser::parseStream method returned an error: Option 'pmu-type' received value from the next argument: '--uncore-sampling-interval=10', but it seems to be an option. Use '-option=value' declaration form or make sure that value is not missed, at file: vcs/perfrun1/launcher/src/cmdline_parser.cpp:804
+109 [22395016654592] ERROR perfrun.launcher <> - Messenger::say: Option 'pmu-type' received value from the next argument: '--uncore-sampling-interval=10', but it seems to be an option. Use '-option=value' declaration form or make sure that value is not missed

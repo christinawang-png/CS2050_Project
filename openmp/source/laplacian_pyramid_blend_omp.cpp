@@ -96,7 +96,7 @@ void convolve2D(const Image &input,
 
     output.assign(H, std::vector<float>(W, 0.0f));
 
-    #pragma omp parallel for
+    #pragma omp parallel for collapse(2)
     for (int y = 0; y < H; ++y) {
         for (int x = 0; x < W; ++x) {
             float sum = 0.0f;
@@ -139,7 +139,6 @@ Image downsample2(const Image &input) {
 
     Image out(outH, std::vector<float>(outW, 0.0f));
 
-    #pragma omp parallel for
     for (int y = 0; y < outH; ++y) {
         for (int x = 0; x < outW; ++x) {
             int iy = std::min(2 * y, inH - 1);
@@ -156,7 +155,6 @@ Image upsample2(const Image &input, int targetH, int targetW) {
 
     Image out(targetH, std::vector<float>(targetW, 0.0f));
 
-    #pragma omp parallel for
     for (int y = 0; y < targetH; ++y) {
         for (int x = 0; x < targetW; ++x) {
             int iy = std::min(y / 2, inH - 1);
@@ -201,7 +199,6 @@ std::vector<Image> buildLaplacianPyramid(const std::vector<Image> &G) {
         convolve2D(up, up_blur, gauss);
 
         Lp[l].assign(H, std::vector<float>(W, 0.0f));
-        #pragma omp parallel for
         for (int y = 0; y < H; ++y) {
             for (int x = 0; x < W; ++x) {
                 Lp[l][y][x] = G[l][y][x] - up_blur[y][x];
@@ -225,7 +222,6 @@ std::vector<Image> blendLaplacianPyramids(const std::vector<Image> &LA,
         int W = (H > 0) ? (int)LA[l][0].size() : 0;
         LC[l].assign(H, std::vector<float>(W, 0.0f));
 
-        #pragma omp parallel for
         for (int y = 0; y < H; ++y) {
             for (int x = 0; x < W; ++x) {
                 float m = GM[l][y][x];
@@ -254,7 +250,6 @@ Image reconstructFromLaplacian(const std::vector<Image> &L) {
         convolve2D(up, up_blur, gauss);
 
         Image new_recon(H, std::vector<float>(W, 0.0f));
-        #pragma omp parallel for
         for (int y = 0; y < H; ++y) {
             for (int x = 0; x < W; ++x) {
                 new_recon[y][x] = up_blur[y][x] + L[l][y][x];
@@ -270,7 +265,6 @@ Image reconstructFromLaplacian(const std::vector<Image> &L) {
 Image makeLeftRightMask(int W, int H) {
     Image M(H, std::vector<float>(W, 0.0f));
     int mid = W / 2;
-    #pragma omp parallel for
     for (int y = 0; y < H; ++y) {
         for (int x = 0; x < W; ++x) {
             M[y][x] = (x < mid) ? 1.0f : 0.0f;
@@ -283,7 +277,6 @@ void makeSyntheticPair(int W, int H, Image &A, Image &B) {
     A.assign(H, std::vector<float>(W, 0.0f));
     B.assign(H, std::vector<float>(W, 0.0f));
 
-    #pragma omp parallel for
     for (int y = 0; y < H; ++y) {
         for (int x = 0; x < W; ++x) {
             float dx = x - W / 2.0f;

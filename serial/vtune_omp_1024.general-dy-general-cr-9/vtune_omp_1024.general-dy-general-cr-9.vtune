@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root>
+ <rdmgr>
+  <timestamp type="u64_t">1777763832</timestamp>
+  <hostname type="string">general-dy-general-cr-9</hostname>
+  <os type="string">linux</os>
+  <product type="string">Intel® VTune™ Profiler 2026.0.0</product>
+  <buildNumber type="s32_t">631999</buildNumber>
+  <logicalCPUCount type="s32_t">48</logicalCPUCount>
+  <physicalCoreCount type="s32_t">24</physicalCoreCount>
+  <processorPackageCount type="s32_t">1</processorPackageCount>
+  <CPUFrequency type="s64_t">3000000000</CPUFrequency>
+  <CPUFamily type="s32_t">6</CPUFamily>
+  <CPUModel type="s32_t">85</CPUModel>
+  <CPUStepping type="s32_t">7</CPUStepping>
+  <CPUBrandName type="string">Intel(R) Xeon(R) Platinum 8275CL CPU @ 3.00GHz</CPUBrandName>
+  <isa type="string">avx512</isa>
+  <mpirank type="s32_t">0</mpirank>
+  <collectionTimeBegin type="u64_t">1777764370</collectionTimeBegin>
+  <collectionTimeEnd type="u64_t">1777764372</collectionTimeEnd>
+  <variables>
+   <at type="string">hs</at>
+   <mpirank type="string">0</mpirank>
+  </variables>
+ </rdmgr>
+</root>
