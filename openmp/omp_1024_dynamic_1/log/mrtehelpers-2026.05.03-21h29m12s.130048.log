@@ -1,0 +1,3 @@
+224 [140657194690112] INFO mrtehelpers.mrteenv <> - Product libs directory: /shared/home/yuw851/intel/oneapi/vtune/2026.0/lib64
+224 [140657194690112] INFO mrtehelpers.mrteenv <> - File mask: amplxe_samplingmrte_clrprof*
+424 [140657194690112] INFO mrtehelpers.mrteenv <> - File name: libamplxe_samplingmrte_clrprof_1.0.so

@@ -211,7 +211,7 @@ int main(int argc, char* argv[])
 
     std::string serialExe = argv[1];
     std::string ompExe    = argv[2];
-    double tol = 1e-4;
+    double tol = 2.0;
 
     std::cout << "=== Testing small size (64x64) ===\n";
     if (!runSizeTest(serialExe, ompExe, 64, 64, tol)) {

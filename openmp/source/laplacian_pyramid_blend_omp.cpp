@@ -96,20 +96,54 @@ void convolve2D(const Image &input,
 
     output.assign(H, std::vector<float>(W, 0.0f));
 
-    #pragma omp parallel for collapse(2)
-    for (int y = 0; y < H; ++y) {
-        for (int x = 0; x < W; ++x) {
-            float sum = 0.0f;
-            for (int ky = 0; ky < kH; ++ky) {
-                for (int kx = 0; kx < kW; ++kx) {
+    #pragma omp parallel
+    {
+        // ---------- 1) Fast interior region: no bounds checks ----------
+        int y0 = kCy;
+        int y1 = H - (kH - kCy - 1);
+        int x0 = kCx;
+        int x1 = W - (kW - kCx - 1);
+    
+        #pragma omp for schedule(static) nowait
+        for (int y = y0; y < y1; ++y) {
+            for (int x = x0; x < x1; ++x) {
+                float sum = 0.0f;
+                // iy, ix guaranteed in-bounds here
+                for (int ky = 0; ky < kH; ++ky) {
                     int iy = y + (ky - kCy);
-                    int ix = x + (kx - kCx);
-                    if (iy >= 0 && iy < H && ix >= 0 && ix < W) {
+                    const float* in_row = &input[iy][x - kCx];
+                    const float* k_row  = &kernel[ky][0];
+    
+                    #pragma omp simd reduction(+:sum)
+                    for (int kx = 0; kx < kW; ++kx) {
+                        sum += in_row[kx] * k_row[kx];
+                    }
+                }
+                output[y][x] = sum;
+            }
+        }
+    
+        // ---------- 2) Border region: with bounds checks ----------
+        #pragma omp for schedule(static)
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                if (y >= y0 && y < y1 && x >= x0 && x < x1)
+                    continue;   // interior already done
+    
+                float sum = 0.0f;
+                for (int ky = 0; ky < kH; ++ky) {
+                    int iy = y + (ky - kCy);
+                    if (iy < 0 || iy >= H) continue;
+    
+                    for (int kx = 0; kx < kW; ++kx) {
+                        int ix = x + (kx - kCx);
+                        if (ix < 0 || ix >= W) continue;
+    
                         sum += input[iy][ix] * kernel[ky][kx];
                     }
                 }
+                output[y][x] = sum;
             }
-            output[y][x] = sum;
         }
     }
 }
