@@ -46,9 +46,9 @@ A **Laplacian pyramid** is a separate pyramid that captures the *details lost* b
 
 1. Upsample $G_{k+1}$ back to the resolution of $G_k$ using interpolation and low-pass filtering:
 
-$$
-\tilde{G}_{k+1} = \mathrm{UpsampleBlur}(G_{k+1})
-$$
+    $$
+    \tilde{G}_{k+1} = \mathrm{UpsampleBlur}(G_{k+1})
+    $$
 
 2. Define the Laplacian level as the pixel difference:
 
