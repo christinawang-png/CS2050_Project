@@ -398,13 +398,89 @@ We think the likely reason for this is as follows:
 
 ### 3.3 Cuda Python
 
-We tried to code a single kernel for the 2D convolution process using python Cuda.
+We implemented a simple baseline kernel for the 2D convolution process using python Cuda. 
+
+We tried to implement a more advanced shared‑memory tiled kernel, but due to correctness issues and limited time, we reverted to the simpler per‑pixel kernel, which matches the serial implementation and is sufficient for our problem sizes.
+
+Here, we simply parallelize the 2D convolution by pixel. For each pixel, we read the images and the kernel from memory, skip out-of-bound cases, and compute the value on that pixel.
+ 
+ ```cpp
+ @cuda.jit
+def gaussian5x5_kernel(input_img, output_img, height, width, kernel):
+    y, x = cuda.grid(2)
+    if y < height and x < width:
+        acc = 0.0
+        for ky in range(5):
+            iy = y + ky - 2
+            if 0 <= iy < height:
+                for kx in range(5):
+                    ix = x + kx - 2
+                    if 0 <= ix < width:
+                        acc += input_img[iy, ix] * kernel[ky, kx]
+        output_img[y, x] = acc
+ ```
+Even though this kernel is very basic, on larger images, it runs faster than the best case for OpenMP, likely because of the specialization of GPU on parallel computing. Here are the results in a table:
+
+| Image Size (N×N) | CUDA Runtime (ms) | OpenMP Runtime (ms, 8 threads) |
+|------------------|-------------------|---------------------------------|
+| 256 × 256        | 14.98860          | 4.81278                         |
+| 512 × 512        | 26.07940          | 17.31680                        |
+| 1024 × 1024      | 58.93940          | 66.24144                        |
+| 2048 × 2048      | 163.95080         | 263.44520                       |
+
+By looking at the graphs below, we see more clearly:
+
+![](./images/omp_vs_cuda_rt.png)
+![](./images/omp_vs_cuda_speedup.png)
+
+When images are small, parallelism by OpenMP is more effective at bringing speedup. However, while openMP is capped at about 4.6~4.7x as stated before, when images are large, a basic cuda kernel can boost speedup to 8x, and likely not capped by only 8x.
+
 
 ### 3.4 Additional (Pytorch)
 
+We additionally tried the Pytorch library on the cluster GPUs. Given well-implemented library, 2D convolution is an easy one-liner for a 5x5 blurring kernel:
+
+```cpp
+padding = 2
+y = F.conv2d(x, kernel, padding=padding)
+```
+Apparently, since our cuda kernel is extremely basic, we expect PyTorch library to out-perform our Cuda implementation. The result are shown below in a table.
+
+| Image Size (N×N) | CUDA Runtime (ms) | PyTorch Runtime (ms) |
+|------------------|-------------------|----------------------|
+| 256 × 256        | 14.98860          | 10.06560             |
+| 512 × 512        | 26.07940          | 12.63180             |
+| 1024 × 1024      | 58.93940          | 18.14400             |
+| 2048 × 2048      | 163.95080         | 29.08040             |
+
+We see that even in smaller images, PyTorch outperforms our baseline Cuda by a small bit. For larger images, PyTorch only grows very slightly in terms of runtime.
+
 ### Conclusions
 
-## Correctness Testing Technique
+We present the runtime and speedup figures for all our implementations below:
+
+![](./images/runtime_all.png)
+![](./images/speedup_all.png)
+
+We can draw several conclusions:
+
+1. For our specific concerned problem size and nature, in terms of CPU, OpenMP is the most worthy parallelization technique. MPI may perform better in larger data sizes or better suited problems, but the effort and overhead here is not worth it.
+
+2. For an extremely baseline cuda implementation, when on larger images, still out-performs our best OpenMP code for 8 threads in terms of runtime. This means that GPU does grant a lot of hardware benefits for parallel computing needs.
+
+3. PyTorch is the fastest of them all, reaching up to 40x speedup compared to serial code. This does prove the effort of careful library engineering with good GPU hardware can grant a lot of performance boosts.
+
+## Correctness Testing and Timing Technique
+
+For each of the methods except serial code, which we tested graphically, we implemented correctness testing that compares blended output to serial code numerically for a small (64x64) image, and a large (512x512) image with a given tolerance. 
+
+To improve robustness of timing, we do several things:
+
+1. For each slurm run, we do correctness testing before the runtime test, which can also serve as warm-up for the node. 
+
+2. For cuda and PyTorch, before timing, we also do a small 16x16 pyramid blend so that starting overhead of GPU and library is not taken into account.
+
+3. For each case, we run 5 times. In all the graphs and tables, we take the mean of 5 runs to perform data analysis.
 
 ## References
 
