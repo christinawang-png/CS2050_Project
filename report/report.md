@@ -30,9 +30,9 @@ A **Gaussian pyramid** is a multiscale representation of an image obtained by re
 1. $G_0$ is the original image.
 2. For each level $k$:
 
-   $$
-   G_{k+1} = \text{Downsample}(\text{Blur}(G_k))
-   $$
+$$
+G_{k+1} = \text{Downsample}(\text{Blur}(G_k))
+$$
 
    where `Blur` is typically a Gaussian-like convolution and `Downsample` reduces resolution (e.g., by factor 2 in each dimension).
 
