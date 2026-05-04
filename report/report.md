@@ -46,7 +46,9 @@ A **Laplacian pyramid** is a separate pyramid that captures the *details lost* b
 
 1. Upsample $G_{k+1}$ back to the resolution of $G_k$ using interpolation and low-pass filtering:
 
-$\tilde{G}_{k+1} = \operatorname{UpsampleBlur}(G_{k+1})$
+$$
+\tilde{G}_{k+1} = \text{UpsampleBlur}(G_{k+1})
+$$
 
 2. Define the Laplacian level as the pixel difference:
 
@@ -71,7 +73,9 @@ where $L_k$ are images of lost detail and $G_K$ is the coarsest Gaussian image, 
 1. Start with $\hat{G}_K = G_K$.
 2. For $k = K-1, \dots, 0$:
 
-$\hat{G}_k = L_k + \operatorname{UpsampleBlur}(\hat{G}_{k+1})$
+$$
+\hat{G}_k = L_k + \text{UpsampleBlur}(\hat{G}_{k+1})
+$$
 
 3. The reconstructed original is $\hat{G}_0$.
 
@@ -104,9 +108,11 @@ $$
 
 2. We perform low-pass filtering to interpolate values smoothly between existing samples. Here, we blur the image with the same gaussian low-pass filter through convolution.
 
-$\tilde{G}_{\text{fine}}(x, y)
+$$
+\tilde{G}_{\text{fine}}(x, y)
 = (U \cdot K)(x, y)
-= \sum_{k_y} \sum_{k_x} U(x - k_x, y - k_y)\, K(k_x, k_y)$
+= \sum_{k_y} \sum_{k_x} U(x - k_x, y - k_y)\, K(k_x, k_y)
+$$
 
 
 This interpolation step ensures that coarse-level content contributes a smooth, slowly varying component when lifted back to finer resolutions. When combined with the Laplacian details, this yields a sharp reconstruction.
@@ -148,10 +154,12 @@ $$
 \hat{G}^{\text{blend}}_K = G^{\text{blend}}_K,
 $$
 
-$\hat{G}^{\text{blend}}_k
+$$
+\hat{G}^{\text{blend}}_k
 = L^{\text{blend}}_k
-+ \operatorname{UpsampleBlur}(\hat{G}^{\text{blend}}_{k+1}),
-\ k = K-1, \dots, 0$
++ \text{UpsampleBlur}(\hat{G}^{\text{blend}}_{k+1}),
+\quad k = K-1, \dots, 0
+$$
 
 Because the **mask itself is low-pass filtered at coarse levels**, large-scale content from $I_A$ and $I_B$ is smoothly interpolated over a very wide boundary region. At finer levels, the mask becomes sharper, so fine details transition more abruptly. This multiscale blending yields a visually seamless composite:
 
