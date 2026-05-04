@@ -1,0 +1,266 @@
+# Performance Analysis of The Laplacian Pyramid Blending Algorithm
+## 1. Problem Description
+
+We are interested in smoothly blending two input images into a single composite, such that:
+
+- Each image dominates in its designated region according to some given pixel mask.
+- The transition between regions is smooth, without sharp edges or ghosts.
+- Fine details are preserved where appropriate.
+
+Of course, a naïve approach is to simply interpolate the two images at the pixel level using a hard or soft mask:
+
+$$
+I_{\text{blend}}(x, y) = M(x, y)\,I_A(x, y) + (1 - M(x, y))\,I_B(x, y)
+$$
+
+where $M$ is a binary or smooth mask. However:
+
+- Hard masks ($M \in \{0,1\}$) produce visible seams at the boundaries.
+- Smooth masks can cause ghosting when large-scale intensities differ. Thus, one has to customize the interpolation constants according to given images.
+
+To address this, we use an algorithm called **Laplacian pyramid blending** introduced by Burt and Adelson [1] in the 1980s, which merges the images scale by scale down a pyramid of resolutions, then do reconstrution to retrieve the blended image. Aside from image blending, many other image processing applications are derived from this algorithm, such as HDR tone mapping [2] and detail enhancement [3].
+
+---
+
+## 2. Methodology
+### 2.1 The Laplacian Pyramid Framework
+
+A **Gaussian pyramid** is a multiscale representation of an image obtained by repeated low-pass filtering and downsampling:
+
+1. $G_0$ is the original image.
+2. For each level $k$:
+   $$
+   G_{k+1} = \text{Downsample}(\text{Blur}(G_k))
+   $$
+   where `Blur` is typically a Gaussian-like convolution and `Downsample` reduces resolution (e.g., by factor 2 in each dimension).
+
+Each level $G_k$ is a smoother, lower-resolution version of the image. An example image is shown below.
+
+![Gaussian Pyramid Example](./images/gs_pyramid_pic.png)
+*This an example of Gaussian Pyramid downsampling on an image.*
+
+A **Laplacian pyramid** is a separate pyramid that captures the *details lost* between Gaussian levels, so downsampled image can rely on to reconstruct back to the original with minimal loss. For each level $k$:
+
+1. Upsample $G_{k+1}$ back to the resolution of $G_k$ using interpolation and low-pass filtering:
+   $$
+   \tilde{G}_{k+1} = \text{UpsampleBlur}(G_{k+1})
+   $$
+2. Define the Laplacian level as the pixel difference:
+   $$
+   L_k = G_k - \tilde{G}_{k+1}
+   $$
+
+So the Laplacian pyramid is the set
+
+$$
+\{L_0, L_1, \dots, L_{K-1}, G_K\}
+$$
+
+where $L_k$ are images of lost detail and $G_K$ is the coarsest Gaussian image, or the top image of the gaussian pyramid. Below is an example of the Laplacian pyramid of the same image.
+
+![Gaussian Pyramid Example](./images/lp_pyramid_pic.png)
+*This an example of Laplacian Pyramid on the same image.*
+
+**The Reconstruction Process** proceeds from coarse to fine:
+
+1. Start with $\hat{G}_K = G_K$.
+2. For $k = K-1, \dots, 0$:
+   $$
+   \hat{G}_k = L_k + \text{UpsampleBlur}(\hat{G}_{k+1})
+   $$
+3. The reconstructed original is $\hat{G}_0$.
+
+With appropriate filters, a **perfect reconstruction** (up to rounding) of the original image can be retrieved.
+
+
+**Low-pass filtering (blur)** is implemented via discrete convolution:
+  $$
+  (I * K)(x, y) = \sum_{k_y} \sum_{k_x} I(x - k_x, y - k_y)\,K(k_x, k_y)
+  $$
+  with a kernel $K$ that approximates a Gaussian. Conceptually, each output pixel is a weighted average of its neighbors, which attenuates high-frequency content (edges, noise) and keeps smooth structures.
+
+**Downsampling** happens after low-pass filtering. It reduces the image resolution. We simply decimate by 2 in each dimension (keep every second pixel after blurring):
+
+$$
+G_{\text{next}}(x, y) = G(2x,\; 2y)
+$$
+
+
+**Upsampling** for reconstruction or for predicting finer levels uses:
+1. We expand of the grid by by copying each coarse pixel into a 2×2 block. Define an expanded image \(U\), this corresponds to: 
+
+$$
+U(y, x) = G_{\text{coarse}}\!\left(\left\lfloor \frac{y}{2} \right\rfloor,
+                                     \left\lfloor \frac{x}{2} \right\rfloor\right),
+$$
+
+
+2. We perform low-pass filtering to interpolate values smoothly between existing samples. Here, we blur the image with the same gaussian low-pass filter through convolution.
+
+$$
+\tilde{G}_{\text{fine}}(x, y) = (U * K)(x, y) = \sum_{k_y} \sum_{k_x} U(x - k_x, y - k_y)\,K(k_x, k_y)
+$$
+
+
+This interpolation step ensures that coarse-level content contributes a smooth, slowly varying component when lifted back to finer resolutions. When combined with the Laplacian details, this yields a sharp reconstruction.
+
+---
+
+### 2.2 Adding a Mask
+
+To blend two images $I_A$ and $I_B$ using a spatial mask $M$:
+
+1. Build **Laplacian pyramids** for both images:
+
+   $$
+   \{L^A_0, \dots, L^A_{K-1}, G^A_K\}, \quad
+   \{L^B_0, \dots, L^B_{K-1}, G^B_K\}
+   $$
+
+2. Build a **Gaussian pyramid of the mask**:
+
+   $$
+   M_0 = M,\quad M_{k+1} = \text{Downsample}(\text{Blur}(M_k))
+   $$
+
+   At coarse levels, $M_k$ becomes increasingly smooth, producing gradual transitions between 1 and 0 near the boundary.
+
+3. Blend at each pyramid level using the corresponding mask level:
+
+   $$
+   L^{\text{blend}}_k = M_k \cdot L^A_k + (1 - M_k) \cdot L^B_k,
+   $$
+   $$
+   G^{\text{blend}}_K = M_K \cdot G^A_K + (1 - M_K) \cdot G^B_K.
+   $$
+
+4. Reconstruct the final blended image from the blended Laplacian pyramid:
+
+   $$
+   \hat{G}^{\text{blend}}_K = G^{\text{blend}}_K,
+   $$
+   $$
+   \hat{G}^{\text{blend}}_k = L^{\text{blend}}_k + \text{UpsampleBlur}(\hat{G}^{\text{blend}}_{k+1}),\quad k = K-1, \dots, 0.
+   $$
+
+Because the **mask itself is low-pass filtered at coarse levels**, large-scale content from $I_A$ and $I_B$ is smoothly interpolated over a very wide boundary region. At finer levels, the mask becomes sharper, so fine details transition more abruptly. This multiscale blending yields a visually seamless composite:
+
+- Coarse structures (illumination, large shapes) vary gradually across the boundary.
+- Fine details (edges, textures) remain sharp and localized. 
+
+Below is an example of mask blending of an apple and an orange in RGB.
+
+![Laplacian Pyramid Example](./images/blending_pyrs.png)
+*This an example of Laplacian Pyramid on two images, top is an apple and lower is an orange.*
+
+![Laplacian Pyramid Example](./images/blending_pyrs_mask.png)
+*This an example of applying the Gaussian Pyramid on the mask.*
+
+Raw Binary Masking             |  Laplacian Blending
+:-------------------------:|:-------------------------:
+<img src="./images/apple_orange_mask_8levels.jpg" width="538">| ![Gaussian Pyramid Example](./images/apple_orange_laplacian_8levels.jpg) 
+
+*This an example of Laplacian Pyramid on an apple and orange compared to applying raw mask.*
+
+---
+
+## 3. Serial Implementation
+
+By implementing according the methadology above, the serial implmentation can:
+
+1. Take the input of 2 images in PGM format of the same size, apply a simple left & right filter to blend them together.
+
+2. Take the input of a dimensionality $H \times W$, synthetically generate 2 images of deterministic gradient, then blend them.
+
+Additionally, a `--nowrite` flag can be activated to avoid writing output when timing the computation.
+
+The full implementation of the serial pipeline allows the blending of 2 images.
+
+Orange             |Apple            | Orange/Apple             |  Apple/Orange| 
+:-------------------------:|:-------------------------:| :-------------------------:|:-------------------------:
+<img src="./images/fore_pyramid.png"  width="200"> | <img src="./images/back_pyramid.png"  width="200"> | <img src="./images/blended_serial.png"  width="200"> | <img src="./images/blended_serial-_1_.png"  width="200">
+
+*These are the blended results from the serial code.*
+
+Img_A             |  Img_B | Blended |
+:-------------------------:|:-------------------------:|:-------------------------:
+![](./images/test_512x512_A.png) | ![](./images/test_512x512_B.png) | ![](./images/test_512x512_serial_out.png)
+
+*These are the synthetic generated results from the serial code.*
+
+The tested serial runtime results are as follows:
+
+| Image Size (N×N) | Runtime (ms) |
+|------------------|--------------|
+| 256 × 256        | 19.21850     |
+| 512 × 512        | 77.00666     |
+| 1024 × 1024      | 309.98780    |
+| 2048 × 2048      | 1246.72400   |
+
+After drawing a loglog plot, we find that the serial runtime grows $O(N^2)$ with image side length, which is linearly with number of pixels.
+
+![](./images/serial_runtime.png)
+
+This makes sense since during 2D convolution, downsampling and upsampling, we loop over H and W.
+
+After running VTune on the serial implementation on the cluster, we find that around 90% of the runtime is taken up by performing 2D convolution.
+
+In particular, the result report is as follows:
+
+```cpp
+Top Hotspots
+Function                                                                                                                       Module           CPU Time  % of CPU Time(%)
+-----------------------------------------------------------------------------------------------------------------------------  ---------------  --------  ----------------
+convolve2D                                                                                                                     lp_blend_serial    0.280s             90.3%
+std::vector<std::vector<float, std::allocator<float>>, std::allocator<std::vector<float, std::allocator<float>>>>::assign      lp_blend_serial    0.020s              6.5%
+std::vector<std::vector<float, std::allocator<float>>, std::allocator<std::vector<float, std::allocator<float>>>>::operator[]  lp_blend_serial    0.010s              3.2%
+Collection and Platform Info
+    Application Command Line: ./lp_blend_serial "synthetic" "1024" "1024" "/dev/null" 
+    Operating System: 6.1.166-197.305.amzn2023.x86_64 
+    Computer Name: general-dy-general-cr-9
+    Result Size: 3.7 MB 
+    Collection start time: 23:26:11 02/05/2026 UTC
+    Collection stop time: 23:26:12 02/05/2026 UTC
+    Collector Type: User-mode sampling and tracing
+
+```
+
+
+Thus, we find that the core operation in building and reconstructing pyramids is 2D convolution.
+
+For an image of size $H \times W$ and a kernel of size $k_H \times k_W$ with center $(k_c^y, k_c^x)$, the straightforward serial implementation is:
+
+```cpp
+for (int y = 0; y < H; ++y) {
+    for (int x = 0; x < W; ++x) {
+        float sum = 0.0f;
+        for (int ky = 0; ky < kH; ++ky) {
+            for (int kx = 0; kx < kW; ++kx) {
+                int iy = y + (ky - k_cy);
+                int ix = x + (kx - k_cx);
+                if (iy >= 0 && iy < H && ix >= 0 && ix < W) {
+                    sum += input[iy][ix] * kernel[ky][kx];
+                }
+            }
+        }
+        output[y][x] = sum;
+    }
+}
+```
+
+This direct method is simple and general, and it serves as the basis for both:
+
+- Applying the low-pass filter during pyramid construction and reconstruction.
+- Implementing the blur operations involved in Gaussian and mask pyramids.
+
+Focusing on this part, further optimizations are applied to make this step efficient, especially for large images and deep pyramids.
+
+
+
+## References
+
+[1] Burt, P. J., & Adelson, E. H. (1987). The Laplacian pyramid as a compact image code. In Readings in computer vision (pp. 671-679). Morgan Kaufmann.
+
+[2] Paris, S., Hasinoff, S. W., & Kautz, J. (2011). Local Laplacian filters: Edge-aware image processing with a Laplacian pyramid. ACM Trans. Graph., 30(4), 68.
+
+[3] Mertens, T., Kautz, J., & Van Reeth, F. (2007, October). Exposure fusion. In 15th Pacific Conference on Computer Graphics and Applications (PG'07) (pp. 382-390). IEEE.
