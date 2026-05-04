@@ -44,13 +44,13 @@ Each level $G_k$ is a smoother, lower-resolution version of the image. An exampl
 
 A **Laplacian pyramid** is a separate pyramid that captures the *details lost* between Gaussian levels, so downsampled image can rely on to reconstruct back to the original with minimal loss. For each level $k$:
 
-1. Upsample $G_{k+1}$ back to the resolution of $G_k$ using interpolation and low-pass filtering:
+Upsample $G_{k+1}$ back to the resolution of $G_k$ using interpolation and low-pass filtering:
 
 $$
 \tilde{G}_{k+1} = \text{UpsampleBlur}(G_{k+1})
 $$
 
-2. Define the Laplacian level as the pixel difference:
+Define the Laplacian level as the pixel difference:
 
 $$
 L_k = G_k - \tilde{G}_{k+1}
@@ -70,14 +70,13 @@ where $L_k$ are images of lost detail and $G_K$ is the coarsest Gaussian image, 
 
 **The Reconstruction Process** proceeds from coarse to fine:
 
-1. Start with $\hat{G}_K = G_K$.
-2. For $k = K-1, \dots, 0$:
+Start with $\hat{G}_K = G_K$. For $k = K-1, \dots, 0$:
 
 $$
 \hat{G}_k = L_k + \text{UpsampleBlur}(\hat{G}_{k+1})
 $$
 
-3. The reconstructed original is $\hat{G}_0$.
+The reconstructed original is $\hat{G}_0$.
 
 With appropriate filters, a **perfect reconstruction** (up to rounding) of the original image can be retrieved.
 
@@ -98,7 +97,8 @@ $$
 
 
 **Upsampling** for reconstruction or for predicting finer levels uses:
-1. We expand of the grid by by copying each coarse pixel into a 2×2 block. Define an expanded image \(U\), this corresponds to: 
+
+We expand of the grid by by copying each coarse pixel into a 2×2 block. Define an expanded image \(U\), this corresponds to: 
 
 $$
 U(y, x) = G_{\text{coarse}}\!\left(\left\lfloor \frac{y}{2} \right\rfloor,
@@ -106,7 +106,7 @@ U(y, x) = G_{\text{coarse}}\!\left(\left\lfloor \frac{y}{2} \right\rfloor,
 $$
 
 
-2. We perform low-pass filtering to interpolate values smoothly between existing samples. Here, we blur the image with the same gaussian low-pass filter through convolution.
+We perform low-pass filtering to interpolate values smoothly between existing samples. Here, we blur the image with the same gaussian low-pass filter through convolution.
 
 $$
 \tilde{G}_{\text{fine}}(x, y)
@@ -123,22 +123,22 @@ This interpolation step ensures that coarse-level content contributes a smooth, 
 
 To blend two images $I_A$ and $I_B$ using a spatial mask $M$:
 
-1. Build **Laplacian pyramids** for both images:
+Build **Laplacian pyramids** for both images:
 
 $$
 \{L^A_0, \dots, L^A_{K-1}, G^A_K\}, \quad
 \{L^B_0, \dots, L^B_{K-1}, G^B_K\}
 $$
 
-2. Build a **Gaussian pyramid of the mask**:
+Build a **Gaussian pyramid of the mask**:
 
 $$
 M_0 = M,\quad M_{k+1} = \text{Downsample}(\text{Blur}(M_k))
 $$
 
-   At coarse levels, $M_k$ becomes increasingly smooth, producing gradual transitions between 1 and 0 near the boundary.
+At coarse levels, $M_k$ becomes increasingly smooth, producing gradual transitions between 1 and 0 near the boundary.
 
-3. Blend at each pyramid level using the corresponding mask level:
+Blend at each pyramid level using the corresponding mask level:
 
 $$
 L^{\text{blend}}_k = M_k \cdot L^A_k + (1 - M_k) \cdot L^B_k,
@@ -148,7 +148,7 @@ $$
 G^{\text{blend}}_K = M_K \cdot G^A_K + (1 - M_K) \cdot G^B_K.
 $$
 
-4. Reconstruct the final blended image from the blended Laplacian pyramid:
+Reconstruct the final blended image from the blended Laplacian pyramid:
 
 $$
 \hat{G}^{\text{blend}}_K = G^{\text{blend}}_K,
