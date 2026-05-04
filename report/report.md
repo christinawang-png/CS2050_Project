@@ -351,7 +351,7 @@ We test strong scaling by fixing one size, in this case 2048x2048, and graph run
 
 We notice that the speedup relative the number of threads peaks at 8 threads, hitting about 4.6~4.7x, then thread overhead dominates in the case of 16 threads, making performance drop.
 
-We then see the behavior of weak scaling. By a log-log plot, we see that runtime grows $O(N)$ relative to scaling both data and threads.
+We then see the behavior of weak scaling. By a log-log plot, we see that runtime grows about $O(N)$ relative to scaling both data and threads.
 
 ![](./images/weak.png)
 
