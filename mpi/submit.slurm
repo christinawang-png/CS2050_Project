@@ -2,8 +2,8 @@
 #SBATCH --job-name=lp_blend_mpi_perf
 #SBATCH --output=lp_blend_mpi_perf.%j.out
 #SBATCH --error=lp_blend_mpi_perf.%j.err
-#SBATCH --nodes=2                    # at least 2 nodes, per spec
-#SBATCH --ntasks=2                    # total MPI ranks (e.g., 4 per node if 2 nodes)
+#SBATCH --nodes=4
+#SBATCH --ntasks-per-node=1   # 2 ranks per node → 4 ranks total
 #SBATCH --cpus-per-task=1
 #SBATCH --time=00:10:00
 #SBATCH --mem=8G
@@ -20,7 +20,7 @@ g++ -O2 -std=c++17 source/test_mpi_vs_serial.cpp -o test_mpi_vs_serial
 
 echo "Running MPI vs serial correctness tests..."
 # NP must match or be <= --ntasks
-NP=$SLURM_NTASKS          # this is 8 in your current script
+NP=$SLURM_NTASKS          # this is 4 in your current script
 ./test_mpi_vs_serial ./lp_blend_serial ./lp_blend_mpi ${NP}
 
 #Synthetic performance runs: multiple sizes

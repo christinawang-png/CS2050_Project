@@ -1,0 +1,57 @@
+Running MPI vs serial correctness tests...
+Wrote output to output/test_64x64_serial_out.pgm
+Serial Laplacian pyramid blend time: 1.31478 ms
+Wrote blended image to output/test_64x64_mpi_out.pgm
+MPI Laplacian pyramid blend time: 3.34838 ms
+Wrote output to output/test_512x512_serial_out.pgm
+Serial Laplacian pyramid blend time: 77.2902 ms
+Wrote blended image to output/test_512x512_mpi_out.pgm
+MPI Laplacian pyramid blend time: 75.3916 ms
+=== Testing small size (64x64) ===
+  Running serial for 64x64 ...
+  Running MPI (np=2) for 64x64 ...
+  Comparing serial vs MPI output ...
+    Max abs diff: 0
+    Pixels diff > 1: 0
+    -> PASS
+
+=== Testing larger size (512x512) ===
+  Running serial for 512x512 ...
+  Running MPI (np=2) for 512x512 ...
+  Comparing serial vs MPI output ...
+    Max abs diff: 0
+    Pixels diff > 1: 0
+    -> PASS
+
+All MPI vs serial correctness tests PASSED.
+
+=== MPI Laplacian pyramid synthetic performance runs ===
+Using 2 MPI ranks across 2 nodes.
+
+---- Image size: 256x256 ----
+MPI Laplacian pyramid blend time: 23.094 ms
+MPI Laplacian pyramid blend time: 20.7786 ms
+MPI Laplacian pyramid blend time: 22.8112 ms
+MPI Laplacian pyramid blend time: 23.7909 ms
+MPI Laplacian pyramid blend time: 20.3015 ms
+
+---- Image size: 512x512 ----
+MPI Laplacian pyramid blend time: 77.6659 ms
+MPI Laplacian pyramid blend time: 78.6509 ms
+MPI Laplacian pyramid blend time: 77.7789 ms
+MPI Laplacian pyramid blend time: 76.8538 ms
+MPI Laplacian pyramid blend time: 76.68 ms
+
+---- Image size: 1024x1024 ----
+MPI Laplacian pyramid blend time: 304.796 ms
+MPI Laplacian pyramid blend time: 308.84 ms
+MPI Laplacian pyramid blend time: 302.689 ms
+MPI Laplacian pyramid blend time: 305.2 ms
+MPI Laplacian pyramid blend time: 301.313 ms
+
+---- Image size: 2048x2048 ----
+MPI Laplacian pyramid blend time: 1266.89 ms
+MPI Laplacian pyramid blend time: 1268.13 ms
+MPI Laplacian pyramid blend time: 1267.16 ms
+MPI Laplacian pyramid blend time: 1270.29 ms
+MPI Laplacian pyramid blend time: 1270.44 ms

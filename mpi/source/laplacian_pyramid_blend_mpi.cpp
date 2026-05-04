@@ -201,26 +201,12 @@ void mpi_gaussian_blur(const Image &in, Image &out, MPI_Comm comm) {
         for (int x = 0; x < width; ++x)
             local_in[(ly + halo) * width + x] = local_in_nohalo[ly * width + x];
 
-    MPI_Status status;
+// ---------------- Non-blocking halo exchange + overlapped convolution ----------------
 
-    // Exchange top halos (2 rows)
-    if (rank > 0) {
-        MPI_Sendrecv(&local_in[halo * width], 2 * width, MPI_FLOAT, rank - 1, 0,
-                     &local_in[0],           2 * width, MPI_FLOAT, rank - 1, 1,
-                     comm, &status);
-    }
-    // Exchange bottom halos (2 rows)
-    if (rank < size - 1) {
-        int last_int_start = (halo + local_rows - 2) * width;
-        MPI_Sendrecv(&local_in[last_int_start], 2 * width, MPI_FLOAT, rank + 1, 1,
-                     &local_in[(halo + local_rows) * width], 2 * width, MPI_FLOAT,
-                     rank + 1, 0, comm, &status);
-    }
-
-    // Local 5x5 Gaussian convolution
+    // Local 5x5 Gaussian convolution setup
     const int kH = 5, kW = 5;
     const int kCy = 2, kCx = 2;
-    vector<float> kernel_flat;
+    std::vector<float> kernel_flat;
     {
         auto k2d = makeGaussian5x5();
         kernel_flat.assign(kH * kW, 0.0f);
@@ -230,10 +216,36 @@ void mpi_gaussian_blur(const Image &in, Image &out, MPI_Comm comm) {
                 kernel_flat[idx++] = k2d[i][j];
     }
 
-    vector<float> local_out(local_rows * width, 0.0f);
+    std::vector<float> local_out(local_rows * width, 0.0f);
 
-    for (int ly = 0; ly < local_rows; ++ly) {
-        int y = ly + halo;
+    // Post non-blocking halo exchanges.
+    MPI_Request reqs[4];
+    int nreq = 0;
+
+    // Neighbor above: exchange top 2 interior rows <-> its bottom 2
+    if (rank > 0) {
+        // receive top halo
+        MPI_Irecv(&local_in[0], 2 * width, MPI_FLOAT,
+                  rank - 1, 10, comm, &reqs[nreq++]);
+        // send our top 2 interior rows
+        MPI_Isend(&local_in[halo * width], 2 * width, MPI_FLOAT,
+                  rank - 1, 11, comm, &reqs[nreq++]);
+    }
+
+    // Neighbor below: exchange bottom 2 interior rows <-> its top 2
+    if (rank < size - 1) {
+        // receive bottom halo
+        MPI_Irecv(&local_in[(halo + local_rows) * width], 2 * width, MPI_FLOAT,
+                  rank + 1, 11, comm, &reqs[nreq++]);
+        // send our bottom 2 interior rows
+        int last_int_start = (halo + local_rows - 2) * width;
+        MPI_Isend(&local_in[last_int_start], 2 * width, MPI_FLOAT,
+                  rank + 1, 10, comm, &reqs[nreq++]);
+    }
+
+    // Helper lambda: blur a single local row index ly (0..local_rows-1)
+    auto blur_row = [&](int ly) {
+        int y = ly + halo;  // index into local_in with halos
         for (int x = 0; x < width; ++x) {
             float sum = 0.0f;
             for (int ky = 0; ky < kH; ++ky) {
@@ -248,9 +260,29 @@ void mpi_gaussian_blur(const Image &in, Image &out, MPI_Comm comm) {
             }
             local_out[ly * width + x] = sum;
         }
+    };
+
+    // Overlap: blur interior rows that do NOT need halo data while halos are in flight.
+    // With radius=2, rows ly=2..local_rows-3 are safe (if they exist).
+    int inner_start = (local_rows > 4) ? 2 : local_rows;           // if <=4 rows, no "deep interior"
+    int inner_end   = (local_rows > 4) ? (local_rows - 2) : inner_start;
+
+    for (int ly = inner_start; ly < inner_end; ++ly) {
+        blur_row(ly);
     }
 
-    // Gather
+    // Wait for halo exchange to complete before using halo rows.
+    if (nreq > 0) {
+        MPI_Waitall(nreq, reqs, MPI_STATUSES_IGNORE);
+    }
+
+    // Now blur the boundary rows that depend on halos (and any rows not done above).
+    for (int ly = 0; ly < local_rows; ++ly) {
+        if (ly >= inner_start && ly < inner_end) continue;  // already done
+        blur_row(ly);
+    }
+
+    // ---------------- Gather (unchanged) ----------------
     vector<float> full_out;
     if (rank == 0) {
         full_out.assign(width * height, 0.0f);

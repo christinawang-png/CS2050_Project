@@ -1,0 +1,37 @@
+Running MPI vs serial correctness tests...
+Wrote output to output/test_64x64_serial_out.pgm
+Serial Laplacian pyramid blend time: 1.31945 ms
+=== Testing small size (64x64) ===
+  Running serial for 64x64 ...
+  Running MPI (np=4) for 64x64 ...
+
+=== MPI Laplacian pyramid synthetic performance runs ===
+Using 4 MPI ranks across 2 nodes.
+
+---- Image size: 256x256 ----
+MPI Laplacian pyramid blend time: 21.9789 ms
+MPI Laplacian pyramid blend time: 22.2193 ms
+MPI Laplacian pyramid blend time: 22.5321 ms
+MPI Laplacian pyramid blend time: 23.139 ms
+MPI Laplacian pyramid blend time: 22.0198 ms
+
+---- Image size: 512x512 ----
+MPI Laplacian pyramid blend time: 82.5247 ms
+MPI Laplacian pyramid blend time: 81.8442 ms
+MPI Laplacian pyramid blend time: 82.2714 ms
+MPI Laplacian pyramid blend time: 81.8561 ms
+MPI Laplacian pyramid blend time: 82.1177 ms
+
+---- Image size: 1024x1024 ----
+MPI Laplacian pyramid blend time: 333.421 ms
+MPI Laplacian pyramid blend time: 334.148 ms
+MPI Laplacian pyramid blend time: 334.002 ms
+MPI Laplacian pyramid blend time: 333.277 ms
+MPI Laplacian pyramid blend time: 332.767 ms
+
+---- Image size: 2048x2048 ----
+MPI Laplacian pyramid blend time: 1377.06 ms
+MPI Laplacian pyramid blend time: 1373.1 ms
+MPI Laplacian pyramid blend time: 1378.36 ms
+MPI Laplacian pyramid blend time: 1373.17 ms
+MPI Laplacian pyramid blend time: 1374.31 ms

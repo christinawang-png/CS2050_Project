@@ -1,0 +1,21 @@
+[1;93m==>[0m Warning: could not load runtime environment due to UnknownPackageError: Package 'spack_repo.builtin.packages.py_ipython_pygments_lexers.package' not found in repository '/shared/spack-packages/repos/spack_repo/builtin'
+    Use 'spack create' to create a new package.
+source/laplacian_pyramid_blend_mpi.cpp: In function 'void mpi_gaussian_blur(const Image&, Image&, MPI_Comm)':
+source/laplacian_pyramid_blend_mpi.cpp:205:15: error: redeclaration of 'const int halo'
+  205 |     const int halo = 2;
+      |               ^~~~
+source/laplacian_pyramid_blend_mpi.cpp:196:15: note: 'const int halo' previously declared here
+  196 |     const int halo = 2;
+      |               ^~~~
+source/laplacian_pyramid_blend_mpi.cpp:206:9: error: redeclaration of 'int full_local_rows'
+  206 |     int full_local_rows = local_rows + 2 * halo;
+      |         ^~~~~~~~~~~~~~~
+source/laplacian_pyramid_blend_mpi.cpp:197:9: note: 'int full_local_rows' previously declared here
+  197 |     int full_local_rows = local_rows + 2 * halo;
+      |         ^~~~~~~~~~~~~~~
+source/laplacian_pyramid_blend_mpi.cpp:303:19: error: redeclaration of 'std::vector<float> full_out'
+  303 |     vector<float> full_out;
+      |                   ^~~~~~~~
+source/laplacian_pyramid_blend_mpi.cpp:289:24: note: 'std::vector<float> full_out' previously declared here
+  289 |     std::vector<float> full_out;
+      |                        ^~~~~~~~

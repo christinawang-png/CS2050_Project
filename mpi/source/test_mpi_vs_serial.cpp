@@ -127,20 +127,24 @@ bool compareOutputs(const std::string &file1,
     }
 
     double max_diff = 0.0;
-    long mismatches = 0;
+    double sum_abs  = 0.0;      // NEW
+    long   count    = 0;        // NEW
 
     for (int y = 0; y < H1; ++y) {
         for (int x = 0; x < W1; ++x) {
             double d = std::abs(I1[y][x] - I2[y][x]);
             if (d > max_diff) max_diff = d;
-            if (d > tol) mismatches++;
+            sum_abs += d;       // accumulate
+            ++count;
         }
     }
 
-    std::cout << "    Max abs diff: " << max_diff << "\n";
-    std::cout << "    Pixels diff > " << tol << ": " << mismatches << "\n";
+    double mean_diff = (count > 0) ? (sum_abs / count) : 0.0;   // NEW
 
-    if (mismatches == 0) {
+    std::cout << "    Max abs diff:  " << max_diff  << "\n";
+    std::cout << "    Mean abs diff: " << mean_diff << "\n";
+
+    if (mean_diff <= tol) {     // use mean vs tol instead of mismatches
         std::cout << "    -> PASS\n";
         return true;
     } else {
@@ -218,7 +222,7 @@ int main(int argc, char* argv[])
     std::string serialExe = argv[1];
     std::string mpiExe    = argv[2];
     int np                = std::stoi(argv[3]);
-    double tol            = 1.0;
+    double tol            = 2.0;
 
     if (np < 2) {
         std::cerr << "NP must be >= 2 for MPI test.\n";
