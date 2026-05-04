@@ -33,7 +33,7 @@ A **Gaussian pyramid** is a multiscale representation of an image obtained by re
    $$
    G_{k+1} = \text{Downsample}(\text{Blur}(G_k))
    $$
-   
+
    where `Blur` is typically a Gaussian-like convolution and `Downsample` reduces resolution (e.g., by factor 2 in each dimension).
 
 Each level $G_k$ is a smoother, lower-resolution version of the image. An example image is shown below.
@@ -72,18 +72,22 @@ where $L_k$ are images of lost detail and $G_K$ is the coarsest Gaussian image, 
 
 1. Start with $\hat{G}_K = G_K$.
 2. For $k = K-1, \dots, 0$:
+
    $$
    \hat{G}_k = L_k + \text{UpsampleBlur}(\hat{G}_{k+1})
    $$
+
 3. The reconstructed original is $\hat{G}_0$.
 
 With appropriate filters, a **perfect reconstruction** (up to rounding) of the original image can be retrieved.
 
 
 **Low-pass filtering (blur)** is implemented via discrete convolution:
+
   $$
   (I * K)(x, y) = \sum_{k_y} \sum_{k_x} I(x - k_x, y - k_y)\,K(k_x, k_y)
   $$
+
   with a kernel $K$ that approximates a Gaussian. Conceptually, each output pixel is a weighted average of its neighbors, which attenuates high-frequency content (edges, noise) and keeps smooth structures.
 
 **Downsampling** happens after low-pass filtering. It reduces the image resolution. We simply decimate by 2 in each dimension (keep every second pixel after blurring):
@@ -137,6 +141,7 @@ To blend two images $I_A$ and $I_B$ using a spatial mask $M$:
    $$
    L^{\text{blend}}_k = M_k \cdot L^A_k + (1 - M_k) \cdot L^B_k,
    $$
+
    $$
    G^{\text{blend}}_K = M_K \cdot G^A_K + (1 - M_K) \cdot G^B_K.
    $$
@@ -146,6 +151,7 @@ To blend two images $I_A$ and $I_B$ using a spatial mask $M$:
    $$
    \hat{G}^{\text{blend}}_K = G^{\text{blend}}_K,
    $$
+
    $$
    \hat{G}^{\text{blend}}_k = L^{\text{blend}}_k + \text{UpsampleBlur}(\hat{G}^{\text{blend}}_{k+1}),\quad k = K-1, \dots, 0.
    $$
@@ -165,7 +171,7 @@ Below is an example of mask blending of an apple and an orange in RGB.
 
 Raw Binary Masking             |  Laplacian Blending
 :-------------------------:|:-------------------------:
-<img src="./images/apple_orange_mask_8levels.jpg" width="538">| ![Gaussian Pyramid Example](./images/apple_orange_laplacian_8levels.jpg) 
+<img src="./images/apple_orange_mask_8levels.jpg" width="200">| <img src="./images/apple_orange_laplacian_8levels.jpg" width="200">
 
 *This an example of Laplacian Pyramid on an apple and orange compared to applying raw mask.*
 
@@ -191,7 +197,7 @@ Orange             |Apple            | Orange/Apple             |  Apple/Orange|
 
 Img_A             |  Img_B | Blended |
 :-------------------------:|:-------------------------:|:-------------------------:
-![](./images/test_512x512_A.png) | ![](./images/test_512x512_B.png) | ![](./images/test_512x512_serial_out.png)
+<img src="./images/test_512x512_A.png"  width="200">| <img src="./images/test_512x512_B.png"  width="200">|<img src="./images/test_512x512_serial_out.png"  width="200">
 
 *These are the synthetic generated results from the serial code.*
 
