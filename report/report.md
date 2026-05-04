@@ -351,9 +351,20 @@ We test strong scaling by fixing one size, in this case 2048x2048, and graph run
 
 We notice that the speedup relative the number of threads peaks at 8 threads, hitting about 4.6~4.7x, then thread overhead dominates in the case of 16 threads, making performance drop.
 
-We then see the behavior of weak scaling. By a log-log plot, we see that runtime grows about $O(N)$ relative to scaling both data and threads.
+We then see the behavior of weak scaling. By a log-log plot, we see that runtime grows a slighly bit relative to scaling both data and threads.
 
 ![](./images/weak.png)
+
+This can be due to thread creation overhead, scheduling and waiting time increase. 
+
+### 3.2 MPI
+
+We try implementing MPI division on gaussian blurring, which is essentially 2D convolution, while offloading the rest of building the pyramid to rank 0. In terms of 2D convolution, what we did is as follows:
+
+1. We divided the image in terms of rows for proccesses to work on.
+2. For each row, we do convolution on the individual rows. In the process, we also compute on the dependent values on the boundary between processes, which we call halos.
+3. After computing halos, processes exchange halos from above and below.
+4. After that, processes apply halos on their boundary rows to get the final value.
 
 ## References
 
