@@ -205,26 +205,20 @@ After drawing a loglog plot, we find that the serial runtime grows $O(N^2)$ with
 
 This makes sense since during 2D convolution, downsampling and upsampling, we loop over H and W.
 
-After running VTune on the serial implementation on the cluster, we find that around 90% of the runtime is taken up by performing 2D convolution.
+After running VTune on the serial implementation on the cluster, we find that around 80~90% of the runtime is taken up by performing 2D convolution.
 
-In particular, the result report is as follows:
+In particular, the result report ran from size 2048x2048 is as follows:
 
 ```cpp
 Top Hotspots
 Function                                                                                                                       Module           CPU Time  % of CPU Time(%)
 -----------------------------------------------------------------------------------------------------------------------------  ---------------  --------  ----------------
-convolve2D                                                                                                                     lp_blend_serial    0.280s             90.3%
-std::vector<std::vector<float, std::allocator<float>>, std::allocator<std::vector<float, std::allocator<float>>>>::assign      lp_blend_serial    0.020s              6.5%
-std::vector<std::vector<float, std::allocator<float>>, std::allocator<std::vector<float, std::allocator<float>>>>::operator[]  lp_blend_serial    0.010s              3.2%
-Collection and Platform Info
-    Application Command Line: ./lp_blend_serial "synthetic" "1024" "1024" "/dev/null" 
-    Operating System: 6.1.166-197.305.amzn2023.x86_64 
-    Computer Name: general-dy-general-cr-9
-    Result Size: 3.7 MB 
-    Collection start time: 23:26:11 02/05/2026 UTC
-    Collection stop time: 23:26:12 02/05/2026 UTC
-    Collector Type: User-mode sampling and tracing
-
+convolve2D                                                                                                                     lp_blend_serial    1.060s             83.5%
+std::vector<std::vector<float, std::allocator<float>>, std::allocator<std::vector<float, std::allocator<float>>>>::assign      lp_blend_serial    0.040s              3.2%
+std::vector<std::vector<float, std::allocator<float>>, std::allocator<std::vector<float, std::allocator<float>>>>::operator[]  lp_blend_serial    0.030s              2.4%
+std::vector<std::vector<float, std::allocator<float>>, std::allocator<std::vector<float, std::allocator<float>>>>::assign      lp_blend_serial    0.020s              1.6%
+std::vector<std::vector<float, std::allocator<float>>, std::allocator<std::vector<float, std::allocator<float>>>>::vector      lp_blend_serial    0.020s              1.6%
+[Others]                                                                                                                       N/A                0.100s              7.9%
 ```
 
 
@@ -360,21 +354,51 @@ We then see the behavior of weak scaling. By a log-log plot, we see that runtime
 
 This can be due to thread creation overhead, scheduling and waiting time increase. 
 
+Running Vtune again on the same size (2048x2048) and with 8 threads, we find that overall, cpu runtime percentage in convolution has significantly decreased. Even though the wait barrier seems a high hot-spot, the overall speedup of more than 4.5x makes the barrier lighter than it seems. 
+
+```cpp
+Top Hotspots
+Function                                                                                                                                                                                                                                                              Module        CPU Time  % of CPU Time(%)
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------  ------------  --------  ----------------
+gomp_simple_barrier_wait                                                                                                                                                                                                                                              libgomp.so.1    0.490s             43.4%
+convolve2D._omp_fn.0                                                                                                                                                                                                                                                  lp_blend_omp    0.390s             34.5%
+std::vector<std::vector<float, std::allocator<float>>, std::allocator<std::vector<float, std::allocator<float>>>>::_M_fill_assign                                                                                                                                     lp_blend_omp    0.070s              6.2%
+std::__do_uninit_copy<__gnu_cxx::__normal_iterator<std::vector<float, std::allocator<float>> const*, std::vector<std::vector<float, std::allocator<float>>, std::allocator<std::vector<float, std::allocator<float>>>>>, std::vector<float, std::allocator<float>>*>  lp_blend_omp    0.050s              4.4%
+gomp_team_barrier_wait_end                                                                                                                                                                                                                                            libgomp.so.1    0.040s              3.5%
+[Others]                                                                                                                                                                                                                                                              N/A             0.090s              8.0%
+
+```
+
 ### 3.2 MPI
 
 We try implementing MPI division on gaussian blurring, which is essentially 2D convolution, while offloading the rest of building the pyramid to rank 0. In terms of 2D convolution, what we did is as follows:
 
 1. We divided the image in terms of rows for proccesses to work on.
-2. For each row, we do convolution on the individual rows. In the process, we also compute on the dependent values on the boundary between processes, which we call halos.
+2. For each row, we do convolution on the individual rows. In the process, we also compute on the dependent intermediate values on the boundary between processes, which we call halos.
 3. After computing halos, processes exchange halos from above and below.
 4. After that, processes apply halos on their boundary rows to get the final value.
 
-The detailed code for this is as follows:
+We tested on 4 ranks. Unfortunately, the runtime of MPI only decrease a slight bit compared to serial only when the image size is larger, and is nowhere near getting ideal speedup for spawning multiple processes. The result in a table is as follows:
 
-```cpp
+| Image Size (N×N) | MPI Runtime (ms) | Serial Runtime |
+|------------------|---------|-------------------------|
+| 256 × 256        | 25.80544       |19.21850                  |
+| 512 × 512        | 77.51308       | 77.00666                 |
+| 1024 × 1024      | 294.48740      | 309.98780                  |
+| 2048 × 2048      | 1186.42400     | 1246.72400                  |
 
-```
+
+Moreover, we also notice that when dividing smaller images over multiple processes, the computation error goes up a bit due to boundary communication and rounding errors, which makes this technique worth less.
+
+We think the likely reason for this is as follows:
+
+1. Overhead for spawning and scheduling processes is higher than threads.
+2. Communication overhead is also high per convolution process. For threads that share memory on the process, there is significantly less overhead for transfering data.
+3. Typical image sizes we are concerned about is not that large for the tradeoff to appear. If we are concerned about convolving a large amount of images, MPI might work better.
+
 ### 3.3 Cuda Python
+
+We tried to code a single kernel for the 2D convolution process using python Cuda.
 
 ### 3.4 Additional (Pytorch)
 
