@@ -366,6 +366,128 @@ We try implementing MPI division on gaussian blurring, which is essentially 2D c
 3. After computing halos, processes exchange halos from above and below.
 4. After that, processes apply halos on their boundary rows to get the final value.
 
+The detailed code for this is as follows:
+
+```cpp
+void mpi_gaussian_blur(const Image &in, Image &out, MPI_Comm comm) {
+    int rank, size;
+    MPI_Comm_rank(comm, &rank);
+    MPI_Comm_size(comm, &size);
+
+    int width = 0, height = 0;
+    vector<float> full_in;
+
+    if (rank == 0) {
+        flatten(in, full_in, width, height);
+    }
+
+    // Broadcast dimensions
+    MPI_Bcast(&width,  1, MPI_INT, 0, comm);
+    MPI_Bcast(&height, 1, MPI_INT, 0, comm);
+
+    if (width <= 0 || height <= 0) {
+        return;
+    }
+
+    // Row distribution
+    vector<int> rows_per_rank(size, height / size);
+    int rem = height % size;
+    for (int r = 0; r < size; ++r)
+        if (r < rem) rows_per_rank[r]++;
+
+    vector<int> displs_rows(size, 0);
+    for (int r = 1; r < size; ++r)
+        displs_rows[r] = displs_rows[r-1] + rows_per_rank[r-1];
+
+    int local_rows = rows_per_rank[rank];
+
+    vector<int> sendcounts(size), displs(size);
+    for (int r = 0; r < size; ++r) {
+        sendcounts[r] = rows_per_rank[r] * width;
+        displs[r]     = displs_rows[r] * width;
+    }
+
+    vector<float> local_in_nohalo(local_rows * width, 0.0f);
+    MPI_Scatterv(rank == 0 ? full_in.data() : nullptr,
+                 sendcounts.data(), displs.data(), MPI_FLOAT,
+                 local_in_nohalo.data(), local_rows * width, MPI_FLOAT,
+                 0, comm);
+
+    // Add halos (2 rows top and bottom)
+    const int halo = 2;
+    int full_local_rows = local_rows + 2 * halo;
+    vector<float> local_in(full_local_rows * width, 0.0f);
+
+    for (int ly = 0; ly < local_rows; ++ly)
+        for (int x = 0; x < width; ++x)
+            local_in[(ly + halo) * width + x] = local_in_nohalo[ly * width + x];
+
+    MPI_Status status;
+
+    // Exchange top halos (2 rows)
+    if (rank > 0) {
+        MPI_Sendrecv(&local_in[halo * width], 2 * width, MPI_FLOAT, rank - 1, 0,
+                     &local_in[0],           2 * width, MPI_FLOAT, rank - 1, 1,
+                     comm, &status);
+    }
+    // Exchange bottom halos (2 rows)
+    if (rank < size - 1) {
+        int last_int_start = (halo + local_rows - 2) * width;
+        MPI_Sendrecv(&local_in[last_int_start], 2 * width, MPI_FLOAT, rank + 1, 1,
+                     &local_in[(halo + local_rows) * width], 2 * width, MPI_FLOAT,
+                     rank + 1, 0, comm, &status);
+    }
+
+    // Local 5x5 Gaussian convolution
+    const int kH = 5, kW = 5;
+    const int kCy = 2, kCx = 2;
+    vector<float> kernel_flat;
+    {
+        auto k2d = makeGaussian5x5();
+        kernel_flat.assign(kH * kW, 0.0f);
+        int idx = 0;
+        for (int i = 0; i < kH; ++i)
+            for (int j = 0; j < kW; ++j)
+                kernel_flat[idx++] = k2d[i][j];
+    }
+
+    vector<float> local_out(local_rows * width, 0.0f);
+
+    for (int ly = 0; ly < local_rows; ++ly) {
+        int y = ly + halo;
+        for (int x = 0; x < width; ++x) {
+            float sum = 0.0f;
+            for (int ky = 0; ky < kH; ++ky) {
+                int yy = y + (ky - kCy);
+                if (yy < 0 || yy >= full_local_rows) continue;
+                for (int kx = 0; kx < kW; ++kx) {
+                    int xx = x + (kx - kCx);
+                    if (xx < 0 || xx >= width) continue;
+                    float w = kernel_flat[ky * kW + kx];
+                    sum += local_in[yy * width + xx] * w;
+                }
+            }
+            local_out[ly * width + x] = sum;
+        }
+    }
+
+    // Gather
+    vector<float> full_out;
+    if (rank == 0) {
+        full_out.assign(width * height, 0.0f);
+    }
+
+    MPI_Gatherv(local_out.data(), local_rows * width, MPI_FLOAT,
+                rank == 0 ? full_out.data() : nullptr,
+                sendcounts.data(), displs.data(), MPI_FLOAT,
+                0, comm);
+
+    if (rank == 0) {
+        unflatten(full_out, out, width, height);
+    }
+}
+```
+
 ## References
 
 [1] Burt, P. J., & Adelson, E. H. (1987). The Laplacian pyramid as a compact image code. In Readings in computer vision (pp. 671-679). Morgan Kaufmann.
