@@ -257,7 +257,103 @@ This direct method is simple and general, and it serves as the basis for both:
 
 Focusing on this part, further optimizations are applied to make this step efficient, especially for large images and deep pyramids.
 
+## 3. HPC Trials and Implementations
 
+### 3.1 OpenMP
+
+To accelerate the 2D convolution used throughout the Laplacian pyramid, we parallelize over the image domain with OpenMP. 
+
+**Changes:**
+
+1. We added a large omp Parallel region around the function, so the threads are only spawned and synchronized once per call, then we used for parallel inside to parallelize the loops.
+2. We splited the large loop into two, one no-wait loop that computed in-bounds convolution, and one that computes outbound convolution with if checks.
+3. We added a simd reduction for the inbound summation for convolution.
+
+**Thread safety and memory access**
+
+   - Each thread writes to a distinct set of output pixels; no two threads ever write to the same `(y, x)` location, so there are no write–write races.
+   - The input image and kernel are read-only, so they can be safely shared among threads without synchronization.
+   - Static scheduling is used because the work per pixel is uniform: each convolution has the same cost regardless of its position in the image.
+
+The full code is as follows:
+
+```cpp
+
+#pragma omp parallel
+{
+    // ---------- 1) Fast interior region: no bounds checks ----------
+    int y0 = kCy;
+    int y1 = H - (kH - kCy - 1);
+    int x0 = kCx;
+    int x1 = W - (kW - kCx - 1);
+
+    #pragma omp for schedule(static) nowait
+    for (int y = y0; y < y1; ++y) {
+        for (int x = x0; x < x1; ++x) {
+            float sum = 0.0f;
+            // iy, ix guaranteed in-bounds here
+            for (int ky = 0; ky < kH; ++ky) {
+                int iy = y + (ky - kCy);
+                const float* in_row = &input[iy][x - kCx];
+                const float* k_row  = &kernel[ky][0];
+
+                #pragma omp simd reduction(+:sum)
+                for (int kx = 0; kx < kW; ++kx) {
+                    sum += in_row[kx] * k_row[kx];
+                }
+            }
+            output[y][x] = sum;
+        }
+    }
+
+    // ---------- 2) Border region: with bounds checks ----------
+    #pragma omp for schedule(static)
+    for (int y = 0; y < H; ++y) {
+        for (int x = 0; x < W; ++x) {
+            if (y >= y0 && y < y1 && x >= x0 && x < x1)
+                continue;   // interior already done
+
+            float sum = 0.0f;
+            for (int ky = 0; ky < kH; ++ky) {
+                int iy = y + (ky - kCy);
+                if (iy < 0 || iy >= H) continue;
+
+                for (int kx = 0; kx < kW; ++kx) {
+                    int ix = x + (kx - kCx);
+                    if (ix < 0 || ix >= W) continue;
+
+                    sum += input[iy][ix] * kernel[ky][kx];
+                }
+            }
+            output[y][x] = sum;
+        }
+    }
+}
+
+```
+The result Runtime on the compute cluster is as follows:
+
+| Image Size (N×N) | 1 Thread  | 2 Threads | 4 Threads | 8 Threads | 16 Threads |
+|------------------|-----------|-----------|-----------|-----------|------------|
+| 256 × 256        | 21.16572  | 11.94818  | 7.27347   | 5.12513   | 10.74949   |
+| 512 × 512        | 82.42712  | 45.94466  | 28.25154  | 19.03650  | 24.97880   |
+| 1024 × 1024      | 328.82300 | 183.21780 | 107.21720 | 71.53550  | 81.16430   |
+| 2048 × 2048      | 1323.79200| 729.31300 | 429.96900 | 296.69700 | 294.82660  |
+
+**Strong and Weak Scaling**
+
+We test performance by first plotting strong and weak scaling on the timing of the algorithms.
+
+We test strong scaling by fixing one size, in this case 2048x2048, and graph runtime and speedup (compared to the serial runtime) to see if the speedup increase linearly with the number of threads.
+
+![](./images/strong_runtime.png)
+![](./images/strong_speedup.png)
+
+We notice that the speedup relative the number of threads peaks at 8 threads, hitting about 4.6~4.7x, then thread overhead dominates in the case of 16 threads, making performance drop.
+
+We then see the behavior of weak scaling. By a log-log plot, we see that runtime grows $O(N)$ relative to scaling both data and threads.
+
+![](./images/weak.png)
 
 ## References
 
