@@ -46,15 +46,15 @@ A **Laplacian pyramid** is a separate pyramid that captures the *details lost* b
 
 1. Upsample $G_{k+1}$ back to the resolution of $G_k$ using interpolation and low-pass filtering:
 
-   $$
-   \tilde{G}_{k+1} = \text{UpsampleBlur}(G_{k+1})
-   $$
+$$
+\tilde{G}_{k+1} = \text{UpsampleBlur}(G_{k+1})
+$$
 
 2. Define the Laplacian level as the pixel difference:
 
-   $$
-   L_k = G_k - \tilde{G}_{k+1}
-   $$
+$$
+L_k = G_k - \tilde{G}_{k+1}
+$$
 
 
 So the Laplacian pyramid is the set
@@ -73,9 +73,9 @@ where $L_k$ are images of lost detail and $G_K$ is the coarsest Gaussian image, 
 1. Start with $\hat{G}_K = G_K$.
 2. For $k = K-1, \dots, 0$:
 
-   $$
-   \hat{G}_k = L_k + \text{UpsampleBlur}(\hat{G}_{k+1})
-   $$
+$$
+\hat{G}_k = L_k + \text{UpsampleBlur}(\hat{G}_{k+1})
+$$
 
 3. The reconstructed original is $\hat{G}_0$.
 
@@ -84,9 +84,9 @@ With appropriate filters, a **perfect reconstruction** (up to rounding) of the o
 
 **Low-pass filtering (blur)** is implemented via discrete convolution:
 
-  $$
-  (I * K)(x, y) = \sum_{k_y} \sum_{k_x} I(x - k_x, y - k_y)\,K(k_x, k_y)
-  $$
+$$
+(I * K)(x, y) = \sum_{k_y} \sum_{k_x} I(x - k_x, y - k_y)\,K(k_x, k_y)
+$$
 
   with a kernel $K$ that approximates a Gaussian. Conceptually, each output pixel is a weighted average of its neighbors, which attenuates high-frequency content (edges, noise) and keeps smooth structures.
 
@@ -123,38 +123,38 @@ To blend two images $I_A$ and $I_B$ using a spatial mask $M$:
 
 1. Build **Laplacian pyramids** for both images:
 
-   $$
-   \{L^A_0, \dots, L^A_{K-1}, G^A_K\}, \quad
-   \{L^B_0, \dots, L^B_{K-1}, G^B_K\}
-   $$
+$$
+\{L^A_0, \dots, L^A_{K-1}, G^A_K\}, \quad
+\{L^B_0, \dots, L^B_{K-1}, G^B_K\}
+$$
 
 2. Build a **Gaussian pyramid of the mask**:
 
-   $$
-   M_0 = M,\quad M_{k+1} = \text{Downsample}(\text{Blur}(M_k))
-   $$
+$$
+M_0 = M,\quad M_{k+1} = \text{Downsample}(\text{Blur}(M_k))
+$$
 
    At coarse levels, $M_k$ becomes increasingly smooth, producing gradual transitions between 1 and 0 near the boundary.
 
 3. Blend at each pyramid level using the corresponding mask level:
 
-   $$
-   L^{\text{blend}}_k = M_k \cdot L^A_k + (1 - M_k) \cdot L^B_k,
-   $$
+$$
+L^{\text{blend}}_k = M_k \cdot L^A_k + (1 - M_k) \cdot L^B_k,
+$$
 
-   $$
-   G^{\text{blend}}_K = M_K \cdot G^A_K + (1 - M_K) \cdot G^B_K.
-   $$
+$$
+G^{\text{blend}}_K = M_K \cdot G^A_K + (1 - M_K) \cdot G^B_K.
+$$
 
 4. Reconstruct the final blended image from the blended Laplacian pyramid:
 
-   $$
-   \hat{G}^{\text{blend}}_K = G^{\text{blend}}_K,
-   $$
+$$
+\hat{G}^{\text{blend}}_K = G^{\text{blend}}_K,
+$$
 
-   $$
-   \hat{G}^{\text{blend}}_k = L^{\text{blend}}_k + \text{UpsampleBlur}(\hat{G}^{\text{blend}}_{k+1}),\quad k = K-1, \dots, 0.
-   $$
+$$
+\hat{G}^{\text{blend}}_k = L^{\text{blend}}_k + \text{UpsampleBlur}(\hat{G}^{\text{blend}}_{k+1}),\quad k = K-1, \dots, 0.
+$$
 
 Because the **mask itself is low-pass filtered at coarse levels**, large-scale content from $I_A$ and $I_B$ is smoothly interpolated over a very wide boundary region. At finer levels, the mask becomes sharper, so fine details transition more abruptly. This multiscale blending yields a visually seamless composite:
 
