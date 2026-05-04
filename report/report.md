@@ -27,14 +27,13 @@ To address this, we use an algorithm called **Laplacian pyramid blending** intro
 
 A **Gaussian pyramid** is a multiscale representation of an image obtained by repeated low-pass filtering and downsampling:
 
-1. $G_0$ is the original image.
-2. For each level $k$:
+$G_0$ is the original image. For each level $k$:
 
 $$
 G_{k+1} = \text{Downsample}(\text{Blur}(G_k))
 $$
 
-   where `Blur` is typically a Gaussian-like convolution and `Downsample` reduces resolution (e.g., by factor 2 in each dimension).
+where `Blur` is typically a Gaussian-like convolution and `Downsample` reduces resolution (e.g., by factor 2 in each dimension).
 
 Each level $G_k$ is a smoother, lower-resolution version of the image. An example image is shown below.
 
@@ -55,7 +54,6 @@ Define the Laplacian level as the pixel difference:
 $$
 L_k = G_k - \tilde{G}_{k+1}
 $$
-
 
 So the Laplacian pyramid is the set
 
