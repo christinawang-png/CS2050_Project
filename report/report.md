@@ -374,6 +374,11 @@ The detailed code for this is as follows:
 ```cpp
 
 ```
+### 3.3 Cuda Python
+
+### 3.4 Additional (Pytorch)
+
+## Correctness Testing Technique
 
 ## References
 
