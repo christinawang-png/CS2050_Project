@@ -1,0 +1,102 @@
+DEBUG which python: /shared/courseSharedFolders/161588outer/161588/spack/var/spack/environments/CS-2050-gpu/.spack-env/view/bin/python
+DEBUG python -c 'import numba' ...
+Numba OK in job: 0.65.0
+Using output directory: lp_blend_outputs
+Serial exe: ./lp_blend_serial
+CUDA   py : source/lp_blend_cuda.py
+Python   : /shared/home/yuw851/miniconda3/envs/numba-env/bin/python
+Tolerance:  2.0
+
+=== Size 64x64 ===
+  Running serial (synthetic mode) ...
+Wrote output to lp_blend_outputs/test_64x64_serial.pgm
+Serial Laplacian pyramid blend time: 1.11145 ms
+  Running CUDA Python (synthetic mode) ...
+Wrote blended image to lp_blend_outputs/test_64x64_cuda.pgm
+CUDA Laplacian pyramid blend time: 12.246 ms
+  Comparing outputs ...
+    Max abs diff: 0.0
+    Pixels diff > 2.0: 0
+    -> PASS
+
+=== Size 512x512 ===
+  Running serial (synthetic mode) ...
+Wrote output to lp_blend_outputs/test_512x512_serial.pgm
+Serial Laplacian pyramid blend time: 63.0665 ms
+  Running CUDA Python (synthetic mode) ...
+Wrote blended image to lp_blend_outputs/test_512x512_cuda.pgm
+CUDA Laplacian pyramid blend time: 26.460 ms
+  Comparing outputs ...
+    Max abs diff: 1.0
+    Pixels diff > 2.0: 0
+    -> PASS
+
+Benchmarking CUDA Laplacian blend (synthetic, nowrite)
+Python: /shared/home/yuw851/miniconda3/envs/numba-env/bin/python
+Script: source/lp_blend_cuda.py
+
+=== Size 256x256 ===
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 15.389 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 15.424 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 15.164 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 15.271 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 15.445 ms
+
+=== Size 512x512 ===
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 26.678 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 26.460 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 26.376 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 26.420 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 27.245 ms
+
+=== Size 1024x1024 ===
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 59.021 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 58.890 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 59.913 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 59.140 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 60.512 ms
+
+=== Size 2048x2048 ===
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 166.030 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 164.572 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 165.067 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 166.271 ms
+
+Skipping write_pgm (nowrite mode).
+CUDA Laplacian pyramid blend time: 166.778 ms
+
+All serial vs CUDA tests completed successfully.

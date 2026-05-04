@@ -17,7 +17,8 @@ import sys
 import time
 import math
 import numpy as np
-from numba import cuda
+import numba
+from numba import cuda, float32
 
 
 # ---------------- PGM I/O ----------------
