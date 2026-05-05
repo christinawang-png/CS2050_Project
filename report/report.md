@@ -62,6 +62,7 @@ $$
 where $L_k$ are images of lost detail and $G_K$ is the coarsest Gaussian image, or the top image of the gaussian pyramid. Below is an example of the Laplacian pyramid of the same image.
 
 ![Gaussian Pyramid Example](./images/lp_pyramid_pic.png)
+
 *This an example of Laplacian Pyramid on the same image.*
 
 **The Reconstruction Process** proceeds from coarse to fine:
@@ -173,8 +174,6 @@ By implementing according the methadology above, the serial implmentation can:
 1. Take the input of 2 images in PGM format of the same size, apply a simple left & right filter to blend them together.
 
 2. Take the input of a dimensionality $H \times W$, synthetically generate 2 images of deterministic gradient, then blend them.
-
-Additionally, a `--nowrite` flag can be activated to avoid writing output when timing the computation.
 
 The full implementation of the serial pipeline allows the blending of 2 images.
 
@@ -335,7 +334,7 @@ The result Runtime on the compute cluster is as follows:
 | 1024 × 512       | 107.61520 | 64.76800  | 44.29748  | 32.50738  | 69.58306   |
 | 1024 × 1024      | 217.22320 | 130.24320 | 85.34488  | 64.95182  | 105.13254  |
 | 1024 × 2048      | 440.41820 | 262.41480 | 175.12660 | 131.63840 | 176.39720  |
-| 2048 × 2048      | 1323.79200| 729.31300 | 429.96900 | 296.69700 | 294.82660  |
+| 2048 × 2048      | 885.72420 | 532.90780 | 354.55280 | 263.44520 | 275.24780 |
 
 **Strong and Weak Scaling**
 
@@ -433,7 +432,7 @@ By looking at the graphs below, we see more clearly:
 ![](./images/omp_vs_cuda_rt.png)
 ![](./images/omp_vs_cuda_speedup.png)
 
-When images are small, parallelism by OpenMP is more effective at bringing speedup. However, while openMP is capped at about 4.6~4.7x as stated before, when images are large, a basic cuda kernel can boost speedup to 8x, and likely not capped by only 8x.
+When images are small, parallelism by OpenMP is more effective at bringing speedup. However, while OpenMP is capped at about 4.6~4.7x as stated before, when images are large, a basic cuda kernel can boost speedup to 8x, and likely not capped by only 8x.
 
 
 ### 3.4 Additional (Pytorch)
@@ -478,7 +477,7 @@ To improve robustness of timing, we do several things:
 
 1. For each slurm run, we do correctness testing before the runtime test, which can also serve as warm-up for the node. 
 
-2. For cuda and PyTorch, before timing, we also do a small 16x16 pyramid blend so that starting overhead of GPU and library is not taken into account.
+2. For cuda and PyTorch, for every run before timing, we also do a small 16x16 pyramid blend so that starting overhead of GPU and library is not taken into account.
 
 3. For each case, we run 5 times. In all the graphs and tables, we take the mean of 5 runs to perform data analysis.
 
