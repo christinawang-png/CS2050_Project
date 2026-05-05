@@ -1,0 +1,57 @@
+Running MPI vs serial correctness tests...
+Wrote output to output/test_64x64_serial_out.pgm
+Serial Laplacian pyramid blend time: 1.32849 ms
+Wrote blended image to output/test_64x64_mpi_out.pgm
+MPI Laplacian pyramid blend time: 6.81737 ms
+Wrote output to output/test_512x512_serial_out.pgm
+Serial Laplacian pyramid blend time: 77.5988 ms
+Wrote blended image to output/test_512x512_mpi_out.pgm
+MPI Laplacian pyramid blend time: 72.7903 ms
+=== Testing small size (64x64) ===
+  Running serial for 64x64 ...
+  Running MPI (np=4) for 64x64 ...
+  Comparing serial vs MPI output ...
+    Max abs diff:  3
+    Mean abs diff: 0.840088
+    -> PASS
+
+=== Testing larger size (512x512) ===
+  Running serial for 512x512 ...
+  Running MPI (np=4) for 512x512 ...
+  Comparing serial vs MPI output ...
+    Max abs diff:  0
+    Mean abs diff: 0
+    -> PASS
+
+All MPI vs serial correctness tests PASSED.
+
+=== MPI Laplacian pyramid synthetic performance runs ===
+Using 4 MPI ranks across 4 nodes.
+
+---- Image size: 256x256 ----
+MPI Laplacian pyramid blend time: 24.8883 ms
+MPI Laplacian pyramid blend time: 26.239 ms
+MPI Laplacian pyramid blend time: 23.3604 ms
+MPI Laplacian pyramid blend time: 23.3684 ms
+MPI Laplacian pyramid blend time: 26.098 ms
+
+---- Image size: 512x512 ----
+MPI Laplacian pyramid blend time: 74.7857 ms
+MPI Laplacian pyramid blend time: 72.514 ms
+MPI Laplacian pyramid blend time: 75.0694 ms
+MPI Laplacian pyramid blend time: 76.3371 ms
+MPI Laplacian pyramid blend time: 75.6728 ms
+
+---- Image size: 1024x1024 ----
+MPI Laplacian pyramid blend time: 288.097 ms
+MPI Laplacian pyramid blend time: 281.158 ms
+MPI Laplacian pyramid blend time: 284.521 ms
+MPI Laplacian pyramid blend time: 282.523 ms
+MPI Laplacian pyramid blend time: 288.697 ms
+
+---- Image size: 2048x2048 ----
+MPI Laplacian pyramid blend time: 1132.61 ms
+MPI Laplacian pyramid blend time: 1134.44 ms
+MPI Laplacian pyramid blend time: 1136.12 ms
+MPI Laplacian pyramid blend time: 1145.05 ms
+MPI Laplacian pyramid blend time: 1138.1 ms
